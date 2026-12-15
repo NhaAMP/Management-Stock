@@ -19,7 +19,13 @@ Set these on your hosting provider (Vercel, Netlify, or Cloudflare Pages):
 - **Output directory:** `dist`
 - SPA routing fallback is already configured for Vercel (`vercel.json`) and Netlify / Cloudflare Pages (`public/_redirects`).
 
-## 4. Supabase Auth Redirect URLs
+## 4. Supabase Edge Function (Admin Add User)
+Deploy the `admin-create-user` Edge Function so Administrators can create new accounts directly from **Users & Roles**:
+```bash
+supabase functions deploy admin-create-user
+```
+
+## 5. Supabase Auth Redirect URLs
 In **Supabase Dashboard → Authentication → URL Configuration**:
 - Set **Site URL** to your live domain (e.g. `https://your-app.vercel.app`)
 - Add your live domain to **Redirect URLs**

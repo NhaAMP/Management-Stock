@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import type { AppRole } from '@/features/auth/types'
 import type { Currency } from '@/lib/currency'
 import { db } from '@/lib/db'
+import { supabase } from '@/lib/supabase'
 
 export interface UserProfileRow {
   id: string
@@ -63,6 +64,42 @@ export function useUpdateUser() {
         })
         .eq('id', input.id)
       if (error) throw error
+    },
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ['admin', 'users'] })
+    },
+  })
+}
+
+export interface CreateUserInput {
+  full_name: string
+  email: string
+  password: string
+  role: AppRole
+  is_active: boolean
+}
+
+export function useCreateUser() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: async (input: CreateUserInput) => {
+      const { data, error } = await supabase.functions.invoke('admin-create-user', {
+        body: input,
+      })
+      if (error) {
+        let message = error.message
+        try {
+          const ctx = (error as { context?: Response }).context
+          if (ctx) {
+            const parsed = (await ctx.json()) as { error?: string }
+            if (parsed?.error) message = parsed.error
+          }
+        } catch {
+          // keep fallback error.message
+        }
+        throw new Error(message)
+      }
+      return data
     },
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ['admin', 'users'] })

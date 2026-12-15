@@ -1,10 +1,11 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { CheckCircle2, Info, ShieldAlert } from 'lucide-react'
+import { CheckCircle2, Info, ShieldAlert, UserPlus } from 'lucide-react'
 import { Badge } from '@/components/ui/Badge'
 import { Button } from '@/components/ui/Button'
 import { Card } from '@/components/ui/Card'
 import { Spinner } from '@/components/ui/Spinner'
+import { CreateUserModal } from '@/features/admin/CreateUserModal'
 import { useUpdateUser, useUsers, type UserProfileRow } from '@/features/admin/api'
 import { useAuth } from '@/features/auth/useAuth'
 import type { AppRole } from '@/features/auth/types'
@@ -21,6 +22,7 @@ export default function UsersPage() {
   const updateUser = useUpdateUser()
   const [error, setError] = useState<string | null>(null)
   const [flash, setFlash] = useState<string | null>(null)
+  const [createOpen, setCreateOpen] = useState(false)
 
   const handleUpdate = (u: UserProfileRow, nextRole: AppRole, nextActive: boolean) => {
     setError(null)
@@ -36,9 +38,21 @@ export default function UsersPage() {
 
   return (
     <div className="mx-auto max-w-5xl space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold">{t('users.title')}</h1>
-        <p className="text-sm text-slate-600">{t('users.subtitle')}</p>
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h1 className="text-2xl font-bold">{t('users.title')}</h1>
+          <p className="text-sm text-slate-600">{t('users.subtitle')}</p>
+        </div>
+        <Button
+          onClick={() => {
+            setError(null)
+            setFlash(null)
+            setCreateOpen(true)
+          }}
+        >
+          <UserPlus className="size-4" />
+          {t('users.addUser')}
+        </Button>
       </div>
 
       <div className="flex items-start gap-3 rounded-xl border border-teal-700/20 bg-teal-50/70 p-4 text-sm text-teal-900">
@@ -161,6 +175,12 @@ export default function UsersPage() {
           </table>
         </div>
       )}
+
+      <CreateUserModal
+        open={createOpen}
+        onClose={() => setCreateOpen(false)}
+        onCreated={() => setFlash(t('users.created'))}
+      />
     </div>
   )
 }
