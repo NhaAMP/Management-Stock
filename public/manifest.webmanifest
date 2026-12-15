@@ -1,0 +1,19 @@
+{
+  "name": "Stock Management",
+  "short_name": "Stock POS",
+  "description": "Inventory, POS Cashier, Cashbook, Shifts, and Financial Reports",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#f5f4ef",
+  "theme_color": "#0f766e",
+  "icons": [
+    {
+      "src": "/logo.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}
