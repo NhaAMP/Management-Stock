@@ -1,0 +1,5 @@
+1. Copy everything in this folder INTO stock-system-v2 (overwrite when asked).
+2. Create .env.local (copy .env.example) with your NEW Supabase URL and anon key.
+3. Run:  node scripts/add-alias.mjs
+4. Run:  Remove-Item src/App.css, src/assets/react.svg, public/vite.svg -ErrorAction SilentlyContinue
+5. Run:  npm run dev
