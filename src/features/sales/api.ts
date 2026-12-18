@@ -105,22 +105,17 @@ export interface SaleDetail {
   }[]
 }
 
-export async function searchPosItems(raw: string, incomeCode = ''): Promise<PosItem[]> {
+export async function searchPosItems(raw: string): Promise<PosItem[]> {
   const term = cleanSearch(raw)
-  const filterByCode = !!incomeCode && incomeCode !== '0008'
-  const categoryJoin = filterByCode ? 'categories!inner(income_code)' : 'categories(income_code)'
   let q = db
     .from('products')
     .select(
-      `id, sku, name, name_km, unit, item_type, track_serial, barcode, sale_price_usd, wholesale_price_usd, ${categoryJoin}, stock_levels(quantity_on_hand)`,
+      'id, sku, name, name_km, unit, item_type, track_serial, barcode, sale_price_usd, wholesale_price_usd, categories(income_code), stock_levels(quantity_on_hand)',
     )
     .eq('is_active', true)
     .order('name')
     .limit(24)
 
-  if (filterByCode) {
-    q = q.eq('categories.income_code', incomeCode)
-  }
   if (term) {
     q = q.or(`name.ilike.%${term}%,name_km.ilike.%${term}%,sku.ilike.%${term}%,barcode.ilike.%${term}%`)
   }
@@ -202,6 +197,8 @@ export interface CreateSaleInput {
   note: string | null
   items: { product_id: string; quantity: number; unit_price: number; serials?: string[] }[]
   idempotencyKey: string
+  incomeCode: string | null
+  packagePrice: number | null
 }
 
 export function useCreateSale() {
@@ -218,6 +215,8 @@ export function useCreateSale() {
         p_note: input.note,
         p_items: input.items,
         p_idempotency_key: input.idempotencyKey,
+        p_income_code: input.incomeCode,
+        p_package_price: input.packagePrice,
       })
       if (error) throw error
       return data as SaleResult

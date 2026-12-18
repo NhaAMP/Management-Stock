@@ -50,6 +50,8 @@ interface HeldCart {
   customerId: string
   currency: Currency
   saleType: SaleType
+  incomeCode?: string
+  packagePriceText?: string
   discountText: string
   note: string
   cart: CartLine[]
@@ -121,12 +123,11 @@ export default function PosPage() {
   const rate = rateQuery.data ?? 4100
 
   const [itemSearch, setItemSearch] = useState('')
-  const [incomeCodeFilter, setIncomeCodeFilter] = useState('')
   const debouncedItem = useDebounce(itemSearch, 200)
   const incomeCodesQuery = useIncomeCodes()
   const itemsQuery = useQuery({
-    queryKey: ['pos', 'items', debouncedItem, incomeCodeFilter],
-    queryFn: () => searchPosItems(debouncedItem, incomeCodeFilter),
+    queryKey: ['pos', 'items', debouncedItem],
+    queryFn: () => searchPosItems(debouncedItem),
   })
 
   const [custSearch, setCustSearch] = useState('')
@@ -136,6 +137,8 @@ export default function PosPage() {
 
   const [currency, setCurrency] = useState<Currency>('USD')
   const [saleType, setSaleType] = useState<SaleType>('retail')
+  const [incomeCode, setIncomeCode] = useState('')
+  const [packagePriceText, setPackagePriceText] = useState('')
   const [cart, setCart] = useState<CartLine[]>([])
   const [discountText, setDiscountText] = useState('')
   const [payments, setPayments] = useState<PaymentLine[]>([
@@ -229,6 +232,8 @@ export default function PosPage() {
         customerId,
         currency,
         saleType,
+        incomeCode,
+        packagePriceText,
         discountText,
         note,
         cart,
@@ -245,6 +250,8 @@ export default function PosPage() {
     setCurrency(held.currency)
     setChangeCurrency(held.currency)
     setSaleType(held.saleType)
+    setIncomeCode(held.incomeCode ?? '')
+    setPackagePriceText(held.packagePriceText ?? '')
     setDiscountText(held.discountText)
     setNote(held.note)
     setCart(held.cart)
@@ -262,7 +269,19 @@ export default function PosPage() {
     saveHeldCarts(next)
   }
 
-  const subtotal = cart.reduce((sum, l) => sum + l.quantity * l.unitPrice, 0)
+  const isCctvPackage = incomeCode === '0001'
+  const packagePriceMinor =
+    !isCctvPackage
+      ? 0
+      : packagePriceText.trim() === ''
+        ? null
+        : parseMinor(packagePriceText, currency)
+  const packagePriceVal =
+    isCctvPackage && packagePriceMinor !== null ? minorToAmount(packagePriceMinor, currency) : 0
+
+  const subtotal = isCctvPackage
+    ? packagePriceVal
+    : cart.reduce((sum, l) => sum + l.quantity * l.unitPrice, 0)
   const discountMinor = discountText.trim() === '' ? 0 : parseMinor(discountText, currency)
   const discountVal = discountMinor !== null ? minorToAmount(discountMinor, currency) : 0
   const total = Math.max(0, subtotal - discountVal)
@@ -293,6 +312,8 @@ export default function PosPage() {
   const resetSale = () => {
     setCart([])
     setCustomerId('')
+    setIncomeCode('')
+    setPackagePriceText('')
     setDiscountText('')
     setNote('')
     setPayments([{ id: crypto.randomUUID(), method: 'cash', currency, amount: '' }])
@@ -304,6 +325,9 @@ export default function PosPage() {
   const submitSale = () => {
     if (!online) return setError('errors.offline')
     if (cart.length === 0) return setError('pos.emptyCartError')
+    if (isCctvPackage && (packagePriceMinor === null || packagePriceVal < 0)) {
+      return setError('pos.packagePriceRequired')
+    }
     if (discountMinor === null || discountVal > subtotal) {
       return setError('errors.invalidAmount')
     }
@@ -348,6 +372,8 @@ export default function PosPage() {
           ...(l.item.track_serial ? { serials: l.serials } : {}),
         })),
         idempotencyKey,
+        incomeCode: incomeCode || null,
+        packagePrice: isCctvPackage ? packagePriceVal : null,
       },
       {
         onSuccess: (res) => setReceipt(res),
@@ -437,40 +463,15 @@ export default function PosPage() {
           {/* Left: Product & Service Catalog */}
           <div className="space-y-3 lg:col-span-7">
             <Card>
-              <div className="grid grid-cols-1 gap-2 sm:grid-cols-12">
-                <div className="relative sm:col-span-7">
-                  <Search className="pointer-events-none absolute left-3 top-2.5 size-4 text-slate-400" />
-                  <input
-                    type="text"
-                    value={itemSearch}
-                    onChange={(e) => setItemSearch(e.target.value)}
-                    placeholder={t('pos.searchPlaceholder')}
-                    className="h-10 w-full rounded-lg border border-[#d6d1c4] bg-[#fcfbf8] pl-9 pr-3 text-sm focus:border-[#0f766e] focus:outline-none"
-                  />
-                </div>
-                <div className="sm:col-span-5">
-                  <Select
-                    label={t('cashbook.cols.code')}
-                    hideLabel
-                    value={incomeCodeFilter}
-                    onChange={(e) => {
-                      const next = e.target.value
-                      setIncomeCodeFilter(next)
-                      if (next === '0008') {
-                        handleSaleTypeSwitch('wholesale')
-                      }
-                    }}
-                  >
-                    <option value="">{t('pos.allIncomeCodes')}</option>
-                    {(incomeCodesQuery.data ?? [])
-                      .filter((c) => c.is_active)
-                      .map((c) => (
-                        <option key={c.code} value={c.code}>
-                          {c.code} · {localName(c.name, c.name_km, lang)}
-                        </option>
-                      ))}
-                  </Select>
-                </div>
+              <div className="relative">
+                <Search className="pointer-events-none absolute left-3 top-2.5 size-4 text-slate-400" />
+                <input
+                  type="text"
+                  value={itemSearch}
+                  onChange={(e) => setItemSearch(e.target.value)}
+                  placeholder={t('pos.searchPlaceholder')}
+                  className="h-10 w-full rounded-lg border border-[#d6d1c4] bg-[#fcfbf8] pl-9 pr-3 text-sm focus:border-[#0f766e] focus:outline-none"
+                />
               </div>
 
               {itemsQuery.isPending && (
@@ -578,6 +579,46 @@ export default function PosPage() {
                     ))}
                   </Select>
                 </div>
+
+                {/* Income Code selector in Cart & Checkout */}
+                <div className="space-y-2 pt-1">
+                  <Select
+                    label={t('pos.incomeCode')}
+                    value={incomeCode}
+                    onChange={(e) => {
+                      const next = e.target.value
+                      setIncomeCode(next)
+                      if (next === '0008') {
+                        handleSaleTypeSwitch('wholesale')
+                      }
+                      if (next !== '0001') {
+                        setPackagePriceText('')
+                      }
+                    }}
+                  >
+                    <option value="">{t('pos.incomeCodeAuto')}</option>
+                    {(incomeCodesQuery.data ?? [])
+                      .filter((c) => c.is_active)
+                      .map((c) => (
+                        <option key={c.code} value={c.code}>
+                          {c.code} · {localName(c.name, c.name_km, lang)}
+                        </option>
+                      ))}
+                  </Select>
+
+                  {isCctvPackage && (
+                    <div className="rounded-lg border border-teal-700/25 bg-teal-50/70 p-3">
+                      <Input
+                        label={`${t('pos.enterCctvPrice')} (${currency})`}
+                        inputMode={currency === 'KHR' ? 'numeric' : 'decimal'}
+                        placeholder={currency === 'KHR' ? '0' : '0.00'}
+                        value={packagePriceText}
+                        onChange={(e) => setPackagePriceText(e.target.value)}
+                      />
+                      <p className="mt-1 text-xs text-teal-800">{t('pos.cctvPackageHint')}</p>
+                    </div>
+                  )}
+                </div>
               </div>
 
               {/* Cart items */}
@@ -595,12 +636,14 @@ export default function PosPage() {
                             <div className="truncate text-sm font-medium">
                               {localName(l.item.name, l.item.name_km, lang)}
                             </div>
-                            <div className="text-xs text-slate-500">
-                              {formatMoney(l.unitPrice, currency, lang)} × {l.quantity} ={' '}
-                              <span className="font-semibold text-slate-800">
-                                {formatMoney(l.quantity * l.unitPrice, currency, lang)}
-                              </span>
-                            </div>
+                            {!isCctvPackage && (
+                              <div className="text-xs text-slate-500">
+                                {formatMoney(l.unitPrice, currency, lang)} × {l.quantity} ={' '}
+                                <span className="font-semibold text-slate-800">
+                                  {formatMoney(l.quantity * l.unitPrice, currency, lang)}
+                                </span>
+                              </div>
+                            )}
                           </div>
                           <button
                             type="button"
@@ -650,31 +693,20 @@ export default function PosPage() {
                             </button>
                           </div>
 
-                          {(isManagerUp || l.item.income_code === '0001') && (
-                            <div className="flex items-center gap-1.5">
-                              {l.item.income_code === '0001' && (
-                                <span className="text-xs font-medium text-[#0f766e]">
-                                  {t('pos.enterCctvPrice')}
-                                </span>
-                              )}
-                              <input
-                                type="number"
-                                step={currency === 'KHR' ? '100' : '0.01'}
-                                min={0}
-                                value={l.unitPrice}
-                                onChange={(e) =>
-                                  updateLine(l.item.id, {
-                                    unitPrice: Math.max(0, Number(e.target.value) || 0),
-                                  })
-                                }
-                                className="w-28 rounded-md border border-[#d6d1c4] bg-[#fcfbf8] px-2 py-1 text-sm focus:border-[#0f766e] focus:outline-none"
-                                title={
-                                  l.item.income_code === '0001'
-                                    ? t('pos.enterCctvPrice')
-                                    : t('pos.unitPrice')
-                                }
-                              />
-                            </div>
+                          {isManagerUp && !isCctvPackage && (
+                            <input
+                              type="number"
+                              step={currency === 'KHR' ? '100' : '0.01'}
+                              min={0}
+                              value={l.unitPrice}
+                              onChange={(e) =>
+                                updateLine(l.item.id, {
+                                  unitPrice: Math.max(0, Number(e.target.value) || 0),
+                                })
+                              }
+                              className="w-28 rounded-md border border-[#d6d1c4] bg-[#fcfbf8] px-2 py-1 text-sm focus:border-[#0f766e] focus:outline-none"
+                              title={t('pos.unitPrice')}
+                            />
                           )}
                           {l.item.track_serial && (
                             <Button

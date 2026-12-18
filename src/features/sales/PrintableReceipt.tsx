@@ -18,6 +18,7 @@ export function PrintableReceipt({ sale, format }: Props) {
   const c = companyQuery.data
   const balance = Math.max(0, sale.total_amount - sale.paid_amount)
   const companyName = c ? localName(c.company_name, c.company_name_km, lang) : t('app.name')
+  const isCctvPackage = sale.items.some((it) => it.income_code === '0001')
 
   if (format === '80mm') {
     return (
@@ -53,22 +54,33 @@ export function PrintableReceipt({ sale, format }: Props) {
             <tr className="border-b border-dashed border-black text-left">
               <th className="py-1">{t('pos.receipt.item')}</th>
               <th className="py-1 text-right">{t('pos.receipt.qty')}</th>
-              <th className="py-1 text-right">{t('purchases.total')}</th>
+              {!isCctvPackage && <th className="py-1 text-right">{t('purchases.total')}</th>}
             </tr>
           </thead>
           <tbody>
+            {isCctvPackage && (
+              <tr>
+                <td colSpan={2} className="pt-1 text-[10px] font-bold uppercase">
+                  {t('pos.cctvPackage')}
+                </td>
+              </tr>
+            )}
             {sale.items.map((it) => (
               <tr key={it.id} className="align-top">
                 <td className="py-1 pr-1">
                   <div>{it.product ? localName(it.product.name, it.product.name_km, lang) : '—'}</div>
-                  <div className="text-[10px] text-slate-600">
-                    @ {formatMoney(it.unit_price, sale.currency, lang)}
-                  </div>
+                  {!isCctvPackage && (
+                    <div className="text-[10px] text-slate-600">
+                      @ {formatMoney(it.unit_price, sale.currency, lang)}
+                    </div>
+                  )}
                 </td>
                 <td className="py-1 text-right">{it.quantity}</td>
-                <td className="py-1 text-right font-semibold">
-                  {formatMoney(it.line_total, sale.currency, lang)}
-                </td>
+                {!isCctvPackage && (
+                  <td className="py-1 text-right font-semibold">
+                    {formatMoney(it.line_total, sale.currency, lang)}
+                  </td>
+                )}
               </tr>
             ))}
           </tbody>
@@ -165,10 +177,13 @@ export function PrintableReceipt({ sale, format }: Props) {
         <thead>
           <tr className="border-b-2 border-slate-300 text-left text-xs uppercase text-slate-600">
             <th className="py-2">#</th>
-            <th className="py-2">{t('pos.receipt.item')}</th>
+            <th className="py-2">
+              {t('pos.receipt.item')}
+              {isCctvPackage ? ` (${t('pos.cctvPackage')})` : ''}
+            </th>
             <th className="py-2 text-right">{t('pos.receipt.qty')}</th>
-            <th className="py-2 text-right">{t('pos.unitPrice')}</th>
-            <th className="py-2 text-right">{t('purchases.total')}</th>
+            {!isCctvPackage && <th className="py-2 text-right">{t('pos.unitPrice')}</th>}
+            {!isCctvPackage && <th className="py-2 text-right">{t('purchases.total')}</th>}
           </tr>
         </thead>
         <tbody className="divide-y divide-slate-200">
@@ -186,10 +201,14 @@ export function PrintableReceipt({ sale, format }: Props) {
               <td className="py-2 text-right">
                 {it.quantity} {it.product?.unit ?? ''}
               </td>
-              <td className="py-2 text-right">{formatMoney(it.unit_price, sale.currency, lang)}</td>
-              <td className="py-2 text-right font-semibold">
-                {formatMoney(it.line_total, sale.currency, lang)}
-              </td>
+              {!isCctvPackage && (
+                <td className="py-2 text-right">{formatMoney(it.unit_price, sale.currency, lang)}</td>
+              )}
+              {!isCctvPackage && (
+                <td className="py-2 text-right font-semibold">
+                  {formatMoney(it.line_total, sale.currency, lang)}
+                </td>
+              )}
             </tr>
           ))}
         </tbody>
