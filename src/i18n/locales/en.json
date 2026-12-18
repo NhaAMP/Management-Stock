@@ -147,8 +147,23 @@
       "rowsReady": "{{count}} rows ready to check.",
       "checkFile": "Check file",
       "importValid": "Import {{count}} valid rows",
+      "modeLabel": "Import mode",
+      "modes": {
+        "create": "Add new products",
+        "set_stock": "Set exact stock + prices",
+        "add_stock": "Add stock + prices"
+      },
+      "modeHints": {
+        "create": "Adds new SKUs only. Existing SKUs are skipped.",
+        "set_stock": "Sets stock on hand to the CSV Stock qty and updates prices if filled in.",
+        "add_stock": "Adds CSV Stock qty to current stock on hand and updates prices if filled in."
+      },
       "willImport": "Will import",
+      "will_import": "Will import",
       "imported": "Imported",
+      "willUpdate": "Will update",
+      "will_update": "Will update",
+      "updated": "Updated",
       "skipped": "Skipped",
       "willImportCount": "{{count}} will import",
       "importedCount": "{{count}} imported",
@@ -159,6 +174,9 @@
         "INVALID_TYPE": "Type must be product or service",
         "DUPLICATE_SKU_IN_FILE": "Duplicate SKU in file",
         "SKU_EXISTS": "SKU already exists (not overwritten)",
+        "SKU_NOT_FOUND": "SKU not found",
+        "SERIAL_USE_STOCK_IN_OUT": "Serial-tracked items must update stock in Stock In / Out",
+        "NO_CHANGE": "No stock or price change",
         "DUPLICATE_BARCODE_IN_FILE": "Duplicate barcode in file",
         "BARCODE_EXISTS": "Barcode already exists",
         "INVALID_PRICE": "Invalid price",

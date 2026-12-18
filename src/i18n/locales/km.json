@@ -147,8 +147,23 @@
       "rowsReady": "មាន {{count}} ជួររួចរាល់សម្រាប់ពិនិត្យ។",
       "checkFile": "ពិនិត្យឯកសារ",
       "importValid": "នាំចូល {{count}} ជួរដែលត្រឹមត្រូវ",
+      "modeLabel": "របៀបនាំចូល",
+      "modes": {
+        "create": "បន្ថែមផលិតផលថ្មី",
+        "set_stock": "កំណត់ស្តុកជាក់លាក់ + តម្លៃ",
+        "add_stock": "បន្ថែមចំនួនស្តុក + តម្លៃ"
+      },
+      "modeHints": {
+        "create": "បន្ថែមតែ SKU ថ្មីប៉ុណ្ណោះ។ SKU ដែលមានរួចហើយនឹងត្រូវរំលង។",
+        "set_stock": "កំណត់ចំនួនស្តុកតាម CSV Stock qty និងកែប្រែតម្លៃបើមានបញ្ចូល។",
+        "add_stock": "បូកបន្ថែម CSV Stock qty ទៅស្តុកបច្ចុប្បន្ន និងកែប្រែតម្លៃបើមានបញ្ចូល។"
+      },
       "willImport": "នឹងនាំចូល",
+      "will_import": "នឹងនាំចូល",
       "imported": "បាននាំចូល",
+      "willUpdate": "នឹងកែប្រែ",
+      "will_update": "នឹងកែប្រែ",
+      "updated": "បានកែប្រែ",
       "skipped": "បានរំលង",
       "willImportCount": "{{count}} នឹងនាំចូល",
       "importedCount": "{{count}} បាននាំចូល",
@@ -159,6 +174,9 @@
         "INVALID_TYPE": "ប្រភេទត្រូវតែជា product ឬ service",
         "DUPLICATE_SKU_IN_FILE": "SKU ស្ទួនក្នុងឯកសារ",
         "SKU_EXISTS": "SKU មានរួចហើយ (មិនកែប្រែទេ)",
+        "SKU_NOT_FOUND": "រកមិនឃើញ SKU ទេ",
+        "SERIAL_USE_STOCK_IN_OUT": "ទំនិញមានលេខស៊េរីត្រូវកែប្រែស្តុកនៅ ស្តុកចូល / ចេញ",
+        "NO_CHANGE": "មិនមានការផ្លាស់ប្តូរស្តុក ឬតម្លៃទេ",
         "DUPLICATE_BARCODE_IN_FILE": "បាកូដស្ទួនក្នុងឯកសារ",
         "BARCODE_EXISTS": "បាកូដមានរួចហើយ",
         "INVALID_PRICE": "តម្លៃមិនត្រឹមត្រូវ",

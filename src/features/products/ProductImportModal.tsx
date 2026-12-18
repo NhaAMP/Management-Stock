@@ -8,6 +8,9 @@ import { Modal } from '@/components/ui/Modal'
 import { downloadExcelCsv } from '@/features/reports/exportCsv'
 import { db } from '@/lib/db'
 import { errorKey } from '@/lib/errors'
+import { cn } from '@/lib/cn'
+
+type ImportMode = 'create' | 'set_stock' | 'add_stock'
 
 interface Props {
   open: boolean
@@ -24,11 +27,11 @@ interface ImportPayloadRow {
   brand: string | null
   unit: string
   barcode: string | null
-  sale_price_usd: number
+  sale_price_usd: number | null
   wholesale_price_usd: number | null
   low_stock_threshold: number
   track_serial: boolean
-  opening_qty: number
+  opening_qty: number | null
   opening_unit_cost: number
 }
 
@@ -36,7 +39,7 @@ interface ImportRowResult {
   row: number
   sku: string
   name: string
-  status: 'will_import' | 'imported' | 'skipped'
+  status: 'will_import' | 'imported' | 'will_update' | 'updated' | 'skipped'
   reason: string | null
 }
 
@@ -124,7 +127,8 @@ function normalizeHeader(h: string): keyof ImportPayloadRow | null {
   if (k === 'wholesalepriceusd' || k === 'wholesaleprice') return 'wholesale_price_usd'
   if (k === 'lowstocklevel' || k === 'lowstockthreshold') return 'low_stock_threshold'
   if (k === 'trackserial' || k === 'serial') return 'track_serial'
-  if (k === 'openingqty' || k === 'openingquantity') return 'opening_qty'
+  if (k === 'openingqty' || k === 'openingquantity' || k === 'stockqty' || k === 'qty' || k === 'addqty')
+    return 'opening_qty'
   if (k === 'openingunitcost' || k === 'openingcost') return 'opening_unit_cost'
   return null
 }
@@ -147,6 +151,7 @@ function ProductImportBody({ onClose, onImported }: Omit<Props, 'open'>) {
   const { t } = useTranslation()
   const queryClient = useQueryClient()
 
+  const [mode, setMode] = useState<ImportMode>('create')
   const [parsedRows, setParsedRows] = useState<ImportPayloadRow[]>([])
   const [fileName, setFileName] = useState('')
   const [checkResult, setCheckResult] = useState<ImportResponse | null>(null)
@@ -157,6 +162,7 @@ function ProductImportBody({ onClose, onImported }: Omit<Props, 'open'>) {
       const { data, error: err } = await db.rpc('import_products', {
         p_rows: parsedRows,
         p_dry_run: dryRun,
+        p_mode: mode,
       })
       if (err) throw err
       return data as ImportResponse
@@ -167,6 +173,8 @@ function ProductImportBody({ onClose, onImported }: Omit<Props, 'open'>) {
       if (!res.dry_run && res.imported > 0) {
         void queryClient.invalidateQueries({ queryKey: ['products'] })
         void queryClient.invalidateQueries({ queryKey: ['inventory'] })
+        void queryClient.invalidateQueries({ queryKey: ['stock-movements'] })
+        void queryClient.invalidateQueries({ queryKey: ['dashboard'] })
         onImported()
       }
     },
@@ -193,6 +201,8 @@ function ProductImportBody({ onClose, onImported }: Omit<Props, 'open'>) {
           return idx >= 0 ? (cols[idx] ?? '') : ''
         }
         const wsStr = get('wholesale_price_usd')
+        const saleStr = get('sale_price_usd')
+        const qtyStr = get('opening_qty')
         return {
           sku: get('sku'),
           name: get('name'),
@@ -202,11 +212,11 @@ function ProductImportBody({ onClose, onImported }: Omit<Props, 'open'>) {
           brand: get('brand') || null,
           unit: get('unit') || 'pcs',
           barcode: get('barcode') || null,
-          sale_price_usd: Number(get('sale_price_usd') || 0),
+          sale_price_usd: saleStr === '' ? null : Number(saleStr),
           wholesale_price_usd: wsStr === '' ? null : Number(wsStr),
           low_stock_threshold: Number(get('low_stock_threshold') || 5),
           track_serial: parseBool(get('track_serial')),
-          opening_qty: Number(get('opening_qty') || 0),
+          opening_qty: qtyStr === '' ? null : Number(qtyStr),
           opening_unit_cost: Number(get('opening_unit_cost') || 0),
         }
       })
@@ -217,24 +227,64 @@ function ProductImportBody({ onClose, onImported }: Omit<Props, 'open'>) {
   }
 
   const downloadTemplate = () => {
-    downloadExcelCsv('product-import-template.csv', TEMPLATE_HEADERS, [
-      ['CAM-001', '2MP Dome Camera', '', 'product', '', '', 'pcs', '', '25.00', '20.00', '5', 'no', '10', '15.00'],
-      ['SRV-001', 'Installation Service', '', 'service', '', '', 'job', '', '30.00', '', '0', 'no', '0', '0'],
-    ])
+    if (mode === 'create') {
+      downloadExcelCsv('product-import-template.csv', TEMPLATE_HEADERS, [
+        ['CAM-001', '2MP Dome Camera', '', 'product', '', '', 'pcs', '', '25.00', '20.00', '5', 'no', '10', '15.00'],
+        ['SRV-001', 'Installation Service', '', 'service', '', '', 'job', '', '30.00', '', '0', 'no', '0', '0'],
+      ])
+    } else {
+      downloadExcelCsv(
+        'stock-price-update-template.csv',
+        ['SKU', 'Stock qty', 'Sale price (USD)', 'Wholesale price (USD)'],
+        [
+          ['CAM-001', mode === 'set_stock' ? '15' : '5', '25.00', '20.00'],
+          ['ACC-001', mode === 'set_stock' ? '50' : '10', '', ''],
+        ],
+      )
+    }
   }
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-slate-50 p-3 text-xs text-slate-600">
-        <span>{t('products.import.hint')}</span>
+      <div className="space-y-1.5">
+        <div className="text-xs font-semibold uppercase tracking-wide text-[#4b5563]">
+          {t('products.import.modeLabel')}
+        </div>
+        <div role="tablist" className="grid grid-cols-1 gap-1.5 rounded-lg border border-[#d6d1c4] bg-[#f5f4ef] p-1 sm:grid-cols-3">
+          {(['create', 'set_stock', 'add_stock'] as const).map((m) => (
+            <button
+              key={m}
+              type="button"
+              role="tab"
+              aria-selected={mode === m}
+              onClick={() => {
+                setMode(m)
+                setCheckResult(null)
+                setError(null)
+              }}
+              className={cn(
+                'rounded-md px-2.5 py-1.5 text-xs font-medium transition-colors',
+                mode === m
+                  ? 'bg-[#0f766e] text-white shadow-sm'
+                  : 'text-[#374151] hover:bg-[#ebe8df]',
+              )}
+            >
+              {t(`products.import.modes.${m}`)}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-[#efede6] p-3 text-xs text-[#4b5563]">
+        <span>{t(`products.import.modeHints.${mode}`)}</span>
         <Button variant="secondary" size="sm" onClick={downloadTemplate}>
           <Download className="size-3.5" />
           {t('products.import.downloadTemplate')}
         </Button>
       </div>
 
-      <label className="flex cursor-pointer items-center justify-center gap-2 rounded-lg border-2 border-dashed border-slate-300 p-5 text-sm text-slate-700 hover:border-blue-500 hover:bg-blue-50/40">
-        <FileSpreadsheet className="size-5 text-blue-700" />
+      <label className="flex cursor-pointer items-center justify-center gap-2 rounded-lg border-2 border-dashed border-[#d6d1c4] p-5 text-sm text-[#374151] hover:border-[#0f766e] hover:bg-teal-50/40">
+        <FileSpreadsheet className="size-5 text-[#0f766e]" />
         <span>{fileName || t('products.import.chooseFile')}</span>
         <input
           type="file"
@@ -288,8 +338,9 @@ function ProductImportBody({ onClose, onImported }: Omit<Props, 'open'>) {
                           {t(`products.import.reasons.${r.reason ?? 'GENERIC'}`)}
                         </span>
                       ) : (
-                        <span className="font-medium text-green-700">
+                        <span className="font-medium text-emerald-700">
                           {t(`products.import.${r.status}`)}
+                          {r.reason ? ` (${r.reason})` : ''}
                         </span>
                       )}
                     </td>
