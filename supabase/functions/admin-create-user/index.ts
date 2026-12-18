@@ -1,3 +1,4 @@
+// @ts-nocheck - Deno Edge Function (runs on Supabase Edge Runtime, not Node/Vite)
 import { createClient } from 'jsr:@supabase/supabase-js@2'
 
 const corsHeaders = {

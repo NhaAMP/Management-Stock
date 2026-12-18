@@ -20,7 +20,7 @@ export interface DashboardData {
     quantity_on_hand: number
     low_stock_threshold: number
   }[]
-  pendingExpensesCount: number
+  pendingStockOutCount: number
   todayIncomeUsd: number
   todayExpenseUsd: number
   unpaidPurchasesCount: number
@@ -81,10 +81,9 @@ export function useDashboard(isManagerUp: boolean) {
           .order('quantity_on_hand', { ascending: true })
           .limit(8),
         db
-          .from('v_expense_entries')
+          .from('stock_out_requests')
           .select('id', { count: 'exact', head: true })
-          .eq('status', 'completed')
-          .eq('approval_status', 'pending'),
+          .eq('status', 'pending'),
         db
           .from('v_income_entries')
           .select('cash_in_usd')
@@ -138,7 +137,7 @@ export function useDashboard(isManagerUp: boolean) {
         unpaidSalesCount: unpaidSalesRes.count ?? 0,
         activeProductCount: invCountRes.count ?? 0,
         lowStockItems: (lowStockRes.data ?? []) as DashboardData['lowStockItems'],
-        pendingExpensesCount: pendingExpRes.count ?? 0,
+        pendingStockOutCount: pendingExpRes.count ?? 0,
         todayIncomeUsd: todayIncRows.reduce((s, r) => s + Number(r.cash_in_usd), 0),
         todayExpenseUsd: todayExpRows.reduce(
           (s, r) => s + Number(r.cash_out_usd) - Number(r.cash_in_usd),

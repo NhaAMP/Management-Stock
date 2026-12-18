@@ -116,6 +116,7 @@ export function StockHistory() {
             {rows.map((m) => {
               const incoming = m.quantity_change > 0
               const by = m.created_by ? names.data?.[m.created_by] : undefined
+              const approvedBy = m.approved_by ? names.data?.[m.approved_by] : undefined
               return (
                 <li key={m.id} className="flex items-start justify-between gap-3 p-3">
                   <div className="min-w-0 space-y-1">
@@ -130,6 +131,9 @@ export function StockHistory() {
                       {m.reason && <span>{t(`stock.reasons.${m.reason}`)}</span>}
                       <span>{formatDateTime(m.created_at, lang)}</span>
                       {by && <span>· {by}</span>}
+                      {approvedBy && (
+                        <span>· {t('stock.approvals.approvedBy', { name: approvedBy })}</span>
+                      )}
                     </div>
                     {m.note && <p className="text-xs text-slate-600">{m.note}</p>}
                   </div>

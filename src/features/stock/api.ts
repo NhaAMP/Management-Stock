@@ -1,4 +1,4 @@
-import { keepPreviousData, useQuery } from '@tanstack/react-query'
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { db } from '@/lib/db'
 import { dayRangeIso } from '@/lib/dates'
 import { one } from '@/lib/postgrest'
@@ -35,6 +35,7 @@ export interface MovementRow {
   reason: string | null
   note: string | null
   created_by: string | null
+  approved_by: string | null
   products: ProductEmbed | null
 }
 
@@ -52,7 +53,7 @@ export function useStockMovements(f: MovementFilters) {
     placeholderData: keepPreviousData,
     queryFn: async () => {
       let q = db.from('stock_movements').select(
-        'id, created_at, movement_type, quantity_change, balance_after, reason, note, created_by, products(sku, name, name_km, unit)',
+        'id, created_at, movement_type, quantity_change, balance_after, reason, note, created_by, approved_by, products(sku, name, name_km, unit)',
         { count: 'exact' },
       )
       if (f.productId) q = q.eq('product_id', f.productId)
@@ -110,6 +111,90 @@ export function useInStockSerials(productId: string | null) {
         .limit(1000)
       if (error) throw error
       return (data ?? []).map((r: { serial_number: string }) => r.serial_number)
+    },
+  })
+}
+
+export type StockOutStatus = 'pending' | 'approved' | 'rejected'
+
+export interface StockOutRequest {
+  id: string
+  product_id: string
+  sku: string
+  product_name: string
+  product_name_km: string | null
+  unit: string
+  track_serial: boolean
+  quantity: number
+  reason: string
+  serials: string[] | null
+  note: string | null
+  status: StockOutStatus
+  requested_by: string
+  requested_by_name: string | null
+  requested_at: string
+  approved_by: string | null
+  approved_by_name: string | null
+  approved_at: string | null
+  rejection_reason: string | null
+}
+
+export function useStockOutRequests(status: StockOutStatus | '') {
+  return useQuery({
+    queryKey: ['stock-out-requests', status],
+    queryFn: async (): Promise<StockOutRequest[]> => {
+      let q = db
+        .from('v_stock_out_requests')
+        .select('*')
+        .order('requested_at', { ascending: false })
+        .limit(100)
+      if (status) q = q.eq('status', status)
+      const { data, error } = await q
+      if (error) throw error
+      return (data ?? []) as StockOutRequest[]
+    },
+  })
+}
+
+export function useApproveStockOut() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: async (requestId: string) => {
+      const { data, error } = await db.rpc('approve_stock_out', { p_request_id: requestId })
+      if (error) throw error
+      return data
+    },
+    onSuccess: () => {
+      for (const key of [
+        'stock-out-requests',
+        'stock-movements',
+        'products',
+        'inventory',
+        'serials',
+        'in-stock-serials',
+        'picker',
+        'dashboard',
+      ]) {
+        void queryClient.invalidateQueries({ queryKey: [key] })
+      }
+    },
+  })
+}
+
+export function useRejectStockOut() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: async ({ requestId, reason }: { requestId: string; reason: string | null }) => {
+      const { data, error } = await db.rpc('reject_stock_out', {
+        p_request_id: requestId,
+        p_reason: reason,
+      })
+      if (error) throw error
+      return data
+    },
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ['stock-out-requests'] })
+      void queryClient.invalidateQueries({ queryKey: ['dashboard'] })
     },
   })
 }

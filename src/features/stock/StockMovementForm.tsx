@@ -123,29 +123,58 @@ export function StockMovementForm({ mode, canOpening }: Props) {
 
   const record = useMutation({
     mutationFn: async () => {
-      const type = mode === 'out' ? 'adjustment_out' : isOpening ? 'opening' : 'adjustment_in'
+      if (mode === 'out') {
+        const { data, error } = await db.rpc('request_stock_out', {
+          p_product_id: product!.id,
+          p_quantity: quantity,
+          p_reason: effectiveReason,
+          p_serials: isSerial ? selected : null,
+          p_note: emptyToNull(note),
+        })
+        if (error) throw error
+        return { kind: 'request' as const, data }
+      }
+      const type = isOpening ? 'opening' : 'adjustment_in'
       const { data, error } = await db.rpc('record_stock_movement', {
         p_product_id: product!.id,
         p_movement_type: type,
         p_quantity: quantity,
         p_reason: effectiveReason,
         p_note: emptyToNull(note),
-        p_serials: isSerial ? (mode === 'in' ? parsedSerials : selected) : null,
+        p_serials: isSerial ? parsedSerials : null,
         p_unit_cost_usd: type === 'opening' ? Number(cost) : null,
       })
       if (error) throw error
-      return data as { movement_id: string; balance_after: number }
+      return { kind: 'movement' as const, data: data as { movement_id: string; balance_after: number } }
     },
-    onSuccess: (data) => {
-      setSuccess(
-        t('stock.saved', {
-          name: localName(product!.name, product!.name_km, lang),
-          balance: data.balance_after,
-          unit: product!.unit,
-        }),
-      )
+    onSuccess: (res) => {
+      if (res.kind === 'request') {
+        setSuccess(
+          t('stock.outRequested', {
+            name: localName(product!.name, product!.name_km, lang),
+            qty: quantity,
+            unit: product!.unit,
+          }),
+        )
+      } else {
+        setSuccess(
+          t('stock.saved', {
+            name: localName(product!.name, product!.name_km, lang),
+            balance: res.data.balance_after,
+            unit: product!.unit,
+          }),
+        )
+      }
       resetEntry()
-      for (const key of ['products', 'stock-movements', 'serials', 'in-stock-serials', 'picker']) {
+      for (const key of [
+        'products',
+        'stock-movements',
+        'stock-out-requests',
+        'serials',
+        'in-stock-serials',
+        'picker',
+        'dashboard',
+      ]) {
         void queryClient.invalidateQueries({ queryKey: [key] })
       }
     },

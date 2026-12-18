@@ -2,11 +2,12 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { StockHistory } from '@/features/stock/StockHistory'
 import { StockMovementForm } from '@/features/stock/StockMovementForm'
+import { StockOutApprovals } from '@/features/stock/StockOutApprovals'
 import { useAuth } from '@/features/auth/useAuth'
 import { can } from '@/config/permissions'
 import { cn } from '@/lib/cn'
 
-type Tab = 'in' | 'out' | 'history'
+type Tab = 'in' | 'out' | 'approvals' | 'history'
 
 export default function StockPage() {
   const { t } = useTranslation()
@@ -14,8 +15,8 @@ export default function StockPage() {
   const canRecord = can(profile?.role, 'recordStockAndSales')
   const canOpening = can(profile?.role, 'recordOpeningStock')
 
-  const tabs: Tab[] = canRecord ? ['in', 'out', 'history'] : ['history']
-  const [tab, setTab] = useState<Tab>(canRecord ? 'in' : 'history')
+  const tabs: Tab[] = canRecord ? ['in', 'out', 'approvals', 'history'] : ['approvals', 'history']
+  const [tab, setTab] = useState<Tab>(canRecord ? 'in' : 'approvals')
 
   return (
     <div className="mx-auto max-w-4xl space-y-4">
@@ -46,6 +47,8 @@ export default function StockPage() {
 
       {tab === 'history' ? (
         <StockHistory />
+      ) : tab === 'approvals' ? (
+        <StockOutApprovals />
       ) : (
         <StockMovementForm key={tab} mode={tab} canOpening={canOpening} />
       )}

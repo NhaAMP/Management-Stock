@@ -21,6 +21,7 @@ export interface PosItem {
   barcode: string | null
   sale_price_usd: number
   wholesale_price_usd: number | null
+  income_code: string | null
   stock: number
 }
 
@@ -104,17 +105,22 @@ export interface SaleDetail {
   }[]
 }
 
-export async function searchPosItems(raw: string): Promise<PosItem[]> {
+export async function searchPosItems(raw: string, incomeCode = ''): Promise<PosItem[]> {
   const term = cleanSearch(raw)
+  const filterByCode = !!incomeCode && incomeCode !== '0008'
+  const categoryJoin = filterByCode ? 'categories!inner(income_code)' : 'categories(income_code)'
   let q = db
     .from('products')
     .select(
-      'id, sku, name, name_km, unit, item_type, track_serial, barcode, sale_price_usd, wholesale_price_usd, stock_levels(quantity_on_hand)',
+      `id, sku, name, name_km, unit, item_type, track_serial, barcode, sale_price_usd, wholesale_price_usd, ${categoryJoin}, stock_levels(quantity_on_hand)`,
     )
     .eq('is_active', true)
     .order('name')
-    .limit(12)
+    .limit(24)
 
+  if (filterByCode) {
+    q = q.eq('categories.income_code', incomeCode)
+  }
   if (term) {
     q = q.or(`name.ilike.%${term}%,name_km.ilike.%${term}%,sku.ilike.%${term}%,barcode.ilike.%${term}%`)
   }
@@ -134,6 +140,9 @@ export async function searchPosItems(raw: string): Promise<PosItem[]> {
     sale_price_usd: Number(r.sale_price_usd ?? 0),
     wholesale_price_usd:
       r.wholesale_price_usd != null ? Number(r.wholesale_price_usd) : null,
+    income_code:
+      one(r.categories as { income_code: string | null } | { income_code: string | null }[] | null)
+        ?.income_code ?? null,
     stock: one(r.stock_levels as { quantity_on_hand: number } | { quantity_on_hand: number }[] | null)
       ?.quantity_on_hand ?? 0,
   }))
@@ -219,6 +228,8 @@ export function useCreateSale() {
       void queryClient.invalidateQueries({ queryKey: ['products'] })
       void queryClient.invalidateQueries({ queryKey: ['inventory'] })
       void queryClient.invalidateQueries({ queryKey: ['customers'] })
+      void queryClient.invalidateQueries({ queryKey: ['cashbook'] })
+      void queryClient.invalidateQueries({ queryKey: ['dashboard'] })
     },
   })
 }

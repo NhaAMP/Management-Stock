@@ -10,6 +10,7 @@ import { Select } from '@/components/ui/Select'
 import { Spinner } from '@/components/ui/Spinner'
 import { Textarea } from '@/components/ui/Textarea'
 import { useAuth } from '@/features/auth/useAuth'
+import { useIncomeCodes } from '@/features/codes/api'
 import { useCurrentRate } from '@/features/currency/useCurrentRate'
 import {
   searchPosItems,
@@ -120,10 +121,12 @@ export default function PosPage() {
   const rate = rateQuery.data ?? 4100
 
   const [itemSearch, setItemSearch] = useState('')
+  const [incomeCodeFilter, setIncomeCodeFilter] = useState('')
   const debouncedItem = useDebounce(itemSearch, 200)
+  const incomeCodesQuery = useIncomeCodes()
   const itemsQuery = useQuery({
-    queryKey: ['pos', 'items', debouncedItem],
-    queryFn: () => searchPosItems(debouncedItem),
+    queryKey: ['pos', 'items', debouncedItem, incomeCodeFilter],
+    queryFn: () => searchPosItems(debouncedItem, incomeCodeFilter),
   })
 
   const [custSearch, setCustSearch] = useState('')
@@ -434,15 +437,40 @@ export default function PosPage() {
           {/* Left: Product & Service Catalog */}
           <div className="space-y-3 lg:col-span-7">
             <Card>
-              <div className="relative">
-                <Search className="pointer-events-none absolute left-3 top-2.5 size-4 text-slate-400" />
-                <input
-                  type="text"
-                  value={itemSearch}
-                  onChange={(e) => setItemSearch(e.target.value)}
-                  placeholder={t('pos.searchPlaceholder')}
-                  className="w-full rounded-lg border border-[#d6d1c4] bg-[#fcfbf8] py-2 pl-9 pr-3 text-sm focus:border-[#0f766e] focus:outline-none"
-                />
+              <div className="grid grid-cols-1 gap-2 sm:grid-cols-12">
+                <div className="relative sm:col-span-7">
+                  <Search className="pointer-events-none absolute left-3 top-2.5 size-4 text-slate-400" />
+                  <input
+                    type="text"
+                    value={itemSearch}
+                    onChange={(e) => setItemSearch(e.target.value)}
+                    placeholder={t('pos.searchPlaceholder')}
+                    className="h-10 w-full rounded-lg border border-[#d6d1c4] bg-[#fcfbf8] pl-9 pr-3 text-sm focus:border-[#0f766e] focus:outline-none"
+                  />
+                </div>
+                <div className="sm:col-span-5">
+                  <Select
+                    label={t('cashbook.cols.code')}
+                    hideLabel
+                    value={incomeCodeFilter}
+                    onChange={(e) => {
+                      const next = e.target.value
+                      setIncomeCodeFilter(next)
+                      if (next === '0008') {
+                        handleSaleTypeSwitch('wholesale')
+                      }
+                    }}
+                  >
+                    <option value="">{t('pos.allIncomeCodes')}</option>
+                    {(incomeCodesQuery.data ?? [])
+                      .filter((c) => c.is_active)
+                      .map((c) => (
+                        <option key={c.code} value={c.code}>
+                          {c.code} · {localName(c.name, c.name_km, lang)}
+                        </option>
+                      ))}
+                  </Select>
+                </div>
               </div>
 
               {itemsQuery.isPending && (
@@ -622,20 +650,31 @@ export default function PosPage() {
                             </button>
                           </div>
 
-                          {isManagerUp && (
-                            <input
-                              type="number"
-                              step={currency === 'KHR' ? '100' : '0.01'}
-                              min={0}
-                              value={l.unitPrice}
-                              onChange={(e) =>
-                                updateLine(l.item.id, {
-                                  unitPrice: Math.max(0, Number(e.target.value) || 0),
-                                })
-                              }
-                              className="w-28 rounded-md border border-slate-300 px-2 py-1 text-sm"
-                              title={t('pos.unitPrice')}
-                            />
+                          {(isManagerUp || l.item.income_code === '0001') && (
+                            <div className="flex items-center gap-1.5">
+                              {l.item.income_code === '0001' && (
+                                <span className="text-xs font-medium text-[#0f766e]">
+                                  {t('pos.enterCctvPrice')}
+                                </span>
+                              )}
+                              <input
+                                type="number"
+                                step={currency === 'KHR' ? '100' : '0.01'}
+                                min={0}
+                                value={l.unitPrice}
+                                onChange={(e) =>
+                                  updateLine(l.item.id, {
+                                    unitPrice: Math.max(0, Number(e.target.value) || 0),
+                                  })
+                                }
+                                className="w-28 rounded-md border border-[#d6d1c4] bg-[#fcfbf8] px-2 py-1 text-sm focus:border-[#0f766e] focus:outline-none"
+                                title={
+                                  l.item.income_code === '0001'
+                                    ? t('pos.enterCctvPrice')
+                                    : t('pos.unitPrice')
+                                }
+                              />
+                            </div>
                           )}
                           {l.item.track_serial && (
                             <Button

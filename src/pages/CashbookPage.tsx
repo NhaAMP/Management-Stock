@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Check, Plus, Ban } from 'lucide-react'
+import { Plus, Ban } from 'lucide-react'
 import { Badge } from '@/components/ui/Badge'
 import { Button } from '@/components/ui/Button'
 import { Card } from '@/components/ui/Card'
@@ -12,21 +12,17 @@ import { Spinner } from '@/components/ui/Spinner'
 import { useAuth } from '@/features/auth/useAuth'
 import {
   CASHBOOK_PAGE_SIZE,
-  useApproveExpense,
   useExpenseEntries,
   useIncomeEntries,
-  type ApprovalStatus,
   type ExpenseEntryRow,
   type IncomeEntryRow,
 } from '@/features/cashbook/api'
 import { ExpenseEntryModal } from '@/features/cashbook/ExpenseEntryModal'
-import { IncomeEntryModal } from '@/features/cashbook/IncomeEntryModal'
 import { VoidEntryModal } from '@/features/cashbook/VoidEntryModal'
 import { useExpenseCodes, useIncomeCodes } from '@/features/codes/api'
 import { cn } from '@/lib/cn'
 import { formatMoney } from '@/lib/currency'
 import { formatDate } from '@/lib/dates'
-import { errorKey } from '@/lib/errors'
 import { localName } from '@/lib/localized'
 
 type Tab = 'income' | 'expense'
@@ -76,8 +72,6 @@ function IncomeSheet() {
   const [code, setCode] = useState('')
   const [includeVoid, setIncludeVoid] = useState(false)
   const [page, setPage] = useState(1)
-  const [modalOpen, setModalOpen] = useState(false)
-  const [flash, setFlash] = useState<string | null>(null)
   const [voidTarget, setVoidTarget] = useState<IncomeEntryRow | null>(null)
 
   const codes = useIncomeCodes()
@@ -89,19 +83,7 @@ function IncomeSheet() {
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="text-sm text-slate-600">{t('cashbook.incomeSubtitle')}</p>
-        <Button onClick={() => setModalOpen(true)}>
-          <Plus className="size-4" />
-          {t('cashbook.newIncome')}
-        </Button>
-      </div>
-
-      {flash && (
-        <p role="status" className="rounded-lg bg-green-50 p-3 text-sm text-green-800">
-          {flash}
-        </p>
-      )}
+      <p className="text-sm text-[#6b7280]">{t('cashbook.incomeAutoSubtitle')}</p>
 
       <Card>
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-4">
@@ -260,12 +242,6 @@ function IncomeSheet() {
         </>
       )}
 
-      <IncomeEntryModal
-        open={modalOpen}
-        onClose={() => setModalOpen(false)}
-        onCreated={() => setFlash(t('cashbook.incomeSaved'))}
-      />
-
       <VoidEntryModal
         kind="income"
         entryId={voidTarget?.id ?? null}
@@ -284,18 +260,15 @@ function ExpenseSheet() {
   const { t, i18n } = useTranslation()
   const lang = i18n.language === 'km' ? 'km' : 'en'
   const { profile } = useAuth()
-  const isAdmin = profile?.role === 'admin'
-  const isManagerUp = isAdmin || profile?.role === 'manager'
+  const isManagerUp = profile?.role === 'admin' || profile?.role === 'manager'
 
   const [from, setFrom] = useState('')
   const [to, setTo] = useState('')
   const [code, setCode] = useState('')
-  const [approvalStatus, setApprovalStatus] = useState<ApprovalStatus | ''>('')
   const [includeVoid, setIncludeVoid] = useState(false)
   const [page, setPage] = useState(1)
   const [modalOpen, setModalOpen] = useState(false)
   const [flash, setFlash] = useState<string | null>(null)
-  const [actionError, setActionError] = useState<string | null>(null)
   const [voidTarget, setVoidTarget] = useState<ExpenseEntryRow | null>(null)
 
   const codes = useExpenseCodes()
@@ -303,31 +276,19 @@ function ExpenseSheet() {
     from,
     to,
     code,
-    approvalStatus,
+    approvalStatus: '',
     includeVoid,
     page,
   })
-  const approve = useApproveExpense()
   const rows = entries.data?.rows ?? []
 
-  const canApprove = (r: ExpenseEntryRow) => {
-    if (r.status !== 'completed' || r.approval_status !== 'pending') return false
-    if (!isManagerUp) return false
-    if (r.created_by === profile?.id) return false
-    if (r.admin_only && !isAdmin) return false
-    return true
-  }
-
-  const canVoid = (r: ExpenseEntryRow) => {
-    if (r.status !== 'completed') return false
-    if (isManagerUp) return true
-    return r.created_by === profile?.id && r.approval_status === 'pending'
-  }
+  const canVoid = (r: ExpenseEntryRow) =>
+    r.status === 'completed' && (isManagerUp || r.created_by === profile?.id)
 
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="text-sm text-slate-600">{t('cashbook.expenseSubtitle')}</p>
+        <p className="text-sm text-[#6b7280]">{t('cashbook.expenseSimpleSubtitle')}</p>
         <Button onClick={() => setModalOpen(true)}>
           <Plus className="size-4" />
           {t('cashbook.newExpense')}
@@ -339,14 +300,9 @@ function ExpenseSheet() {
           {flash}
         </p>
       )}
-      {actionError && (
-        <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-800">
-          {t(actionError)}
-        </p>
-      )}
 
       <Card>
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-5">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-4">
           <Input
             type="date"
             label={t('cashbook.filters.from')}
@@ -379,18 +335,6 @@ function ExpenseSheet() {
                 {c.code} — {localName(c.name, c.name_km, lang)}
               </option>
             ))}
-          </Select>
-          <Select
-            label={t('cashbook.cols.whoApproval')}
-            value={approvalStatus}
-            onChange={(e) => {
-              setApprovalStatus(e.target.value as ApprovalStatus | '')
-              setPage(1)
-            }}
-          >
-            <option value="">{t('common.all')}</option>
-            <option value="pending">{t('cashbook.pending')}</option>
-            <option value="approved">{t('cashbook.approved')}</option>
           </Select>
           <div className="flex items-end pb-2">
             <Checkbox
@@ -442,7 +386,7 @@ function ExpenseSheet() {
                   <th className="px-3 py-2.5">{t('cashbook.cols.currency')}</th>
                   <th className="px-3 py-2.5">{t('cashbook.cols.mode')}</th>
                   <th className="px-3 py-2.5">{t('cashbook.cols.payeePayer')}</th>
-                  <th className="px-3 py-2.5">{t('cashbook.cols.whoApproval')}</th>
+                  <th className="px-3 py-2.5">{t('cashbook.cols.enteredBy')}</th>
                   <th className="px-3 py-2.5 text-right">{t('cashbook.cols.actions')}</th>
                 </tr>
               </thead>
@@ -487,49 +431,24 @@ function ExpenseSheet() {
                         {t(`cashbook.modes.${r.mode}`)}
                       </td>
                       <td className="whitespace-nowrap px-3 py-2.5">{r.payee_payer ?? '—'}</td>
-                      <td className="whitespace-nowrap px-3 py-2.5">
-                        {r.approval_status === 'approved' ? (
-                          <Badge tone="green">{r.approved_by_name ?? t('cashbook.approved')}</Badge>
-                        ) : (
-                          <Badge tone="amber">{t('cashbook.pending')}</Badge>
-                        )}
-                        <div className="mt-0.5 text-xs text-slate-500">
-                          {t('cashbook.byUser', { name: r.created_by_name ?? '—' })}
-                        </div>
+                      <td className="whitespace-nowrap px-3 py-2.5 text-xs text-[#6b7280]">
+                        {r.created_by_name ?? '—'}
                       </td>
                       <td className="whitespace-nowrap px-3 py-2.5 text-right">
                         {isVoid ? (
                           <Badge tone="slate">{t('cashbook.voided')}</Badge>
                         ) : (
-                          <div className="inline-flex items-center gap-1">
-                            {canApprove(r) && (
-                              <Button
-                                variant="secondary"
-                                size="sm"
-                                disabled={approve.isPending}
-                                onClick={() => {
-                                  setActionError(null)
-                                  approve.mutate(r.id, {
-                                    onError: (err) => setActionError(errorKey(err)),
-                                  })
-                                }}
-                              >
-                                <Check className="size-3.5 text-green-700" />
-                                {t('cashbook.approve')}
-                              </Button>
-                            )}
-                            {canVoid(r) && (
-                              <Button
-                                variant="ghost"
-                                size="sm"
-                                onClick={() => setVoidTarget(r)}
-                                title={t('cashbook.voidAction')}
-                              >
-                                <Ban className="size-3.5 text-red-600" />
-                                <span className="text-red-700">{t('cashbook.voidAction')}</span>
-                              </Button>
-                            )}
-                          </div>
+                          canVoid(r) && (
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              onClick={() => setVoidTarget(r)}
+                              title={t('cashbook.voidAction')}
+                            >
+                              <Ban className="size-3.5 text-red-600" />
+                              <span className="text-red-700">{t('cashbook.voidAction')}</span>
+                            </Button>
+                          )
                         )}
                       </td>
                     </tr>

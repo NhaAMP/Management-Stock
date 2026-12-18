@@ -156,19 +156,19 @@ export default function DashboardPage() {
               <div className="flex items-start justify-between">
                 <div>
                   <div className="text-xs font-medium text-slate-500">
-                    {t('dashboard.pendingApprovals')}
+                    {t('dashboard.pendingStockOut')}
                   </div>
                   <div className="mt-1 text-2xl font-bold text-slate-900">
-                    {d.pendingExpensesCount}
+                    {d.pendingStockOutCount}
                   </div>
                   <div className="mt-1 text-xs text-slate-500">
-                    <Link to="/cashbook" className="text-[#0f766e] hover:underline">
-                      {t('dashboard.openCashbook')}
+                    <Link to="/stock" className="text-[#0f766e] hover:underline">
+                      {t('dashboard.reviewStockOut')}
                     </Link>
                   </div>
                 </div>
                 <Clock
-                  className={`size-5 ${d.pendingExpensesCount > 0 ? 'text-amber-600' : 'text-slate-400'}`}
+                  className={`size-5 ${d.pendingStockOutCount > 0 ? 'text-amber-600' : 'text-slate-400'}`}
                 />
               </div>
             </Card>
