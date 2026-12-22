@@ -1,11 +1,12 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { CheckCircle2, Info, ShieldAlert, UserPlus } from 'lucide-react'
+import { CheckCircle2, Info, KeyRound, ShieldAlert, UserPlus } from 'lucide-react'
 import { Badge } from '@/components/ui/Badge'
 import { Button } from '@/components/ui/Button'
 import { Card } from '@/components/ui/Card'
 import { Spinner } from '@/components/ui/Spinner'
 import { CreateUserModal } from '@/features/admin/CreateUserModal'
+import { ResetPasswordModal } from '@/features/admin/ResetPasswordModal'
 import { useUpdateUser, useUsers, type UserProfileRow } from '@/features/admin/api'
 import { useAuth } from '@/features/auth/useAuth'
 import type { AppRole } from '@/features/auth/types'
@@ -23,6 +24,7 @@ export default function UsersPage() {
   const [error, setError] = useState<string | null>(null)
   const [flash, setFlash] = useState<string | null>(null)
   const [createOpen, setCreateOpen] = useState(false)
+  const [resetTarget, setResetTarget] = useState<UserProfileRow | null>(null)
 
   const handleUpdate = (u: UserProfileRow, nextRole: AppRole, nextActive: boolean) => {
     setError(null)
@@ -146,27 +148,42 @@ export default function UsersPage() {
                       {formatDateTime(u.created_at, lang)}
                     </td>
                     <td className="whitespace-nowrap px-4 py-3 text-right">
-                      {!u.is_active ? (
+                      <div className="inline-flex items-center gap-1.5">
                         <Button
+                          variant="ghost"
                           size="sm"
-                          disabled={updateUser.isPending}
-                          onClick={() =>
-                            handleUpdate(u, u.role === 'viewer' ? 'staff' : u.role, true)
-                          }
+                          onClick={() => {
+                            setError(null)
+                            setFlash(null)
+                            setResetTarget(u)
+                          }}
+                          title={t('users.resetPassword')}
                         >
-                          <CheckCircle2 className="size-4" />
-                          {t('users.approve')}
+                          <KeyRound className="size-4" />
+                          <span className="hidden sm:inline">{t('users.resetPassword')}</span>
                         </Button>
-                      ) : (
-                        <Button
-                          variant="secondary"
-                          size="sm"
-                          disabled={updateUser.isPending}
-                          onClick={() => handleUpdate(u, u.role, false)}
-                        >
-                          {t('common.deactivate')}
-                        </Button>
-                      )}
+                        {!u.is_active ? (
+                          <Button
+                            size="sm"
+                            disabled={updateUser.isPending}
+                            onClick={() =>
+                              handleUpdate(u, u.role === 'viewer' ? 'staff' : u.role, true)
+                            }
+                          >
+                            <CheckCircle2 className="size-4" />
+                            {t('users.approve')}
+                          </Button>
+                        ) : (
+                          <Button
+                            variant="secondary"
+                            size="sm"
+                            disabled={updateUser.isPending}
+                            onClick={() => handleUpdate(u, u.role, false)}
+                          >
+                            {t('common.deactivate')}
+                          </Button>
+                        )}
+                      </div>
                     </td>
                   </tr>
                 )
@@ -180,6 +197,12 @@ export default function UsersPage() {
         open={createOpen}
         onClose={() => setCreateOpen(false)}
         onCreated={() => setFlash(t('users.created'))}
+      />
+
+      <ResetPasswordModal
+        target={resetTarget}
+        onClose={() => setResetTarget(null)}
+        onSaved={() => setFlash(t('users.passwordResetDone'))}
       />
     </div>
   )

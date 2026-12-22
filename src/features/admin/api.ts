@@ -107,6 +107,30 @@ export function useCreateUser() {
   })
 }
 
+export function useAdminResetPassword() {
+  return useMutation({
+    mutationFn: async (input: { user_id: string; password: string }) => {
+      const { data, error } = await supabase.functions.invoke('admin-reset-password', {
+        body: input,
+      })
+      if (error) {
+        let message = error.message
+        try {
+          const ctx = (error as { context?: Response }).context
+          if (ctx) {
+            const parsed = (await ctx.json()) as { error?: string }
+            if (parsed?.error) message = parsed.error
+          }
+        } catch {
+          // keep fallback error.message
+        }
+        throw new Error(message)
+      }
+      return data
+    },
+  })
+}
+
 export function useFullCompanySettings() {
   return useQuery({
     queryKey: ['admin', 'company-settings'],
