@@ -38,12 +38,16 @@ export function errorKey(err: unknown): string {
   // Sales
   if (msg.includes('INCOME_CODE_MISSING')) return 'errors.incomeCodeMissing'
   if (msg.includes('PRICE_NOT_ALLOWED')) return 'errors.priceNotAllowed'
+  if (msg.includes('DISCOUNT_NOT_ALLOWED')) return 'errors.discountNotAllowed'
   if (msg.includes('DISCOUNT_LIMIT')) return 'errors.discountLimit'
   if (msg.includes('CUSTOMER_REQUIRED_FOR_CREDIT')) return 'errors.customerRequiredForCredit'
   if (msg.includes('PAYMENT_NOT_NEEDED')) return 'errors.paymentNotNeeded'
   if (msg.includes('CUSTOMER_INVALID')) return 'errors.customerInvalid'
+  if (msg.includes('PRODUCT_NOT_FOUND')) return 'errors.productNotFound'
+  if (msg.includes('INVALID_QUANTITY')) return 'errors.invalidQuantity'
+  if (msg.includes('NOTE_TOO_LONG')) return 'products.tooLong'
 
-  // Cashbook
+  // Cashbook & Approvals
   if (msg.includes('CODE_NOT_MANUAL')) return 'errors.codeNotManual'
   if (msg.includes('INVALID_CODE')) return 'errors.invalidCode'
   if (msg.includes('VOID_REASON_REQUIRED')) return 'cashbook.voidReasonRequired'
@@ -51,11 +55,18 @@ export function errorKey(err: unknown): string {
   if (msg.includes('ADMIN_APPROVAL_REQUIRED')) return 'errors.adminApprovalRequired'
   if (msg.includes('ALREADY_VOID')) return 'errors.alreadyVoid'
   if (msg.includes('ALREADY_APPROVED')) return 'errors.alreadyApproved'
+  if (msg.includes('ALREADY_PROCESSED')) return 'errors.alreadyProcessed'
   if (msg.includes('SALE_LINKED')) return 'errors.saleLinked'
   if (msg.includes('SHIFT_ALREADY_OPEN')) return 'errors.shiftAlreadyOpen'
   if (msg.includes('NO_OPEN_SHIFT')) return 'errors.noOpenShift'
   if (msg.includes('LAST_ADMIN')) return 'errors.lastAdmin'
 
+  // System Reset & Backups
+  if (msg.includes('BACKUP_CORRUPTED')) return 'errors.backupCorrupted'
+  if (msg.includes('CONFIRMATION_REQUIRED')) return 'errors.confirmationRequired'
+  if (msg.includes('NOT_FOUND')) return 'errors.notFound'
+
+  if (e?.code === 'PGRST202') return 'errors.migrationRequired'
   if (e?.code === '42501') return 'errors.noPermission'
   if (e?.code === '23503') return 'errors.inUse'
   if (e?.code === '23505') return 'errors.duplicate'

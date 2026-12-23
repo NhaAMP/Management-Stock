@@ -266,7 +266,15 @@
     "saleLinked": "Sale-generated entries must be voided from the sale.",
     "shiftAlreadyOpen": "You already have an open shift.",
     "noOpenShift": "You do not have an open shift.",
-    "lastAdmin": "At least one active Administrator is required."
+    "lastAdmin": "At least one active Administrator is required.",
+    "discountNotAllowed": "Only a manager or administrator can apply a discount.",
+    "productNotFound": "Product not found.",
+    "invalidQuantity": "Quantity must be between 1 and 100,000.",
+    "alreadyProcessed": "This request has already been processed.",
+    "backupCorrupted": "Backup checksum verification failed.",
+    "confirmationRequired": "Please enter the required confirmation word.",
+    "notFound": "Record not found.",
+    "migrationRequired": "Database update required. Please run the latest SQL migrations in Supabase."
   },
   "stock": {
     "title": "Stock In / Out",
