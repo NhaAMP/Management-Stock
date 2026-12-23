@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react'
+import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import {
   AlertTriangle,
@@ -26,6 +27,7 @@ import {
   type ResetOption,
   type SystemBackupRow,
 } from '@/features/admin/resetApi'
+import { cn } from '@/lib/cn'
 import { formatDateTime } from '@/lib/dates'
 import { errorKey } from '@/lib/errors'
 
@@ -63,7 +65,112 @@ const RESET_OPTIONS: {
   },
 ]
 
-export function SystemResetSection() {
+export function SystemResetCardsSection() {
+  const { t } = useTranslation()
+  const { user, profile } = useAuth()
+  const [resetModal, setResetModal] = useState<ResetOption | null>(null)
+  const [flash, setFlash] = useState<string | null>(null)
+
+  if (profile?.role !== 'admin') return null
+
+  return (
+    <div className="space-y-6 pb-6">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <div className="text-xs font-semibold uppercase tracking-wide text-[#0f766e]">
+            {t('systemReset.breadcrumb')}
+          </div>
+          <h2 className="mt-0.5 text-xl font-bold text-[#1f2937]">{t('systemReset.title')}</h2>
+          <p className="mt-1 text-sm text-[#6b7280]">{t('systemReset.subtitle')}</p>
+        </div>
+        <Link to="/settings/backups">
+          <Button variant="secondary" size="sm">
+            <Archive className="size-4" />
+            {t('systemReset.backupsTitle')}
+          </Button>
+        </Link>
+      </div>
+
+      {flash && (
+        <p role="status" className="rounded-lg bg-emerald-50 p-3 text-sm text-emerald-800">
+          {flash}
+        </p>
+      )}
+
+      {/* Three equal-height Reset Option Cards */}
+      <div className="grid grid-cols-1 items-stretch gap-5 md:grid-cols-2 xl:grid-cols-3">
+        {RESET_OPTIONS.map((opt) => {
+          const isFull = opt.id === 'option_c'
+          return (
+            <Card
+              key={opt.id}
+              title={
+                <div className="flex items-center justify-between gap-2">
+                  <span className={cn('font-semibold', isFull && 'text-rose-900')}>
+                    {t(`systemReset.options.${opt.id}.title`)}
+                  </span>
+                  <Badge tone={opt.badgeTone}>{t(`systemReset.options.${opt.id}.badge`)}</Badge>
+                </div>
+              }
+              className={cn(
+                'flex h-full flex-col',
+                isFull && 'border-rose-300 bg-rose-50/25',
+              )}
+            >
+              <div className="flex flex-1 flex-col gap-3.5 text-sm">
+                <p className="min-h-[3rem] text-[#4b5563]">
+                  {t(`systemReset.options.${opt.id}.desc`)}
+                </p>
+
+                <div className="rounded-lg border border-rose-200 bg-rose-50/75 p-3 text-xs text-rose-900">
+                  <div className="font-semibold">{t('systemReset.willDelete')}:</div>
+                  <ul className="mt-1.5 list-disc space-y-1 pl-4">
+                    {opt.deleteKeys.map((k) => (
+                      <li key={k}>{t(`systemReset.deleteItems.${k}`)}</li>
+                    ))}
+                  </ul>
+                </div>
+
+                <div className="rounded-lg border border-emerald-200 bg-emerald-50/75 p-3 text-xs text-emerald-900">
+                  <div className="font-semibold">{t('systemReset.preserved')}:</div>
+                  <p className="mt-1 leading-relaxed">
+                    {t(`systemReset.preserveItems.${opt.preserveKey}`)}
+                  </p>
+                </div>
+
+                <div className="mt-auto pt-2">
+                  <Button
+                    variant={isFull ? 'danger' : 'secondary'}
+                    className="w-full"
+                    onClick={() => {
+                      setFlash(null)
+                      setResetModal(opt.id)
+                    }}
+                  >
+                    <Trash2 className="size-4" />
+                    {t(`systemReset.options.${opt.id}.button`)}
+                  </Button>
+                </div>
+              </div>
+            </Card>
+          )
+        })}
+      </div>
+
+      <ResetConfirmModal
+        option={resetModal}
+        adminEmail={user?.email ?? ''}
+        onClose={() => setResetModal(null)}
+        onCompleted={(opt) => {
+          setResetModal(null)
+          setFlash(t('systemReset.resetDone', { option: t(`systemReset.options.${opt}.title`) }))
+        }}
+      />
+    </div>
+  )
+}
+
+export function BackupRestoreSection() {
   const { t, i18n } = useTranslation()
   const lang = i18n.language === 'km' ? 'km' : 'en'
   const { user, profile } = useAuth()
@@ -72,7 +179,6 @@ export function SystemResetSection() {
   const auditLogs = useSystemResetAuditLogs()
   const createBackup = useCreateSystemBackup()
 
-  const [resetModal, setResetModal] = useState<ResetOption | null>(null)
   const [restoreTarget, setRestoreTarget] = useState<SystemBackupRow | null>(null)
   const [downloadingId, setDownloadingId] = useState<string | null>(null)
   const [flash, setFlash] = useState<string | null>(null)
@@ -104,15 +210,7 @@ export function SystemResetSection() {
   }
 
   return (
-    <div className="space-y-6">
-      <div>
-        <div className="text-xs font-semibold uppercase tracking-wide text-[#0f766e]">
-          {t('systemReset.breadcrumb')}
-        </div>
-        <h2 className="mt-0.5 text-xl font-bold text-[#1f2937]">{t('systemReset.title')}</h2>
-        <p className="text-sm text-[#6b7280]">{t('systemReset.subtitle')}</p>
-      </div>
-
+    <div className="space-y-6 pb-6">
       {flash && (
         <p role="status" className="rounded-lg bg-emerald-50 p-3 text-sm text-emerald-800">
           {flash}
@@ -124,56 +222,6 @@ export function SystemResetSection() {
         </p>
       )}
 
-      {/* Three separated Reset Options */}
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
-        {RESET_OPTIONS.map((opt) => (
-          <Card
-            key={opt.id}
-            title={
-              <div className="flex items-center justify-between gap-2">
-                <span>{t(`systemReset.options.${opt.id}.title`)}</span>
-                <Badge tone={opt.badgeTone}>{t(`systemReset.options.${opt.id}.badge`)}</Badge>
-              </div>
-            }
-            className="flex flex-col justify-between"
-          >
-            <div className="space-y-3 text-sm">
-              <p className="text-[#4b5563]">{t(`systemReset.options.${opt.id}.desc`)}</p>
-
-              <div className="rounded-lg border border-rose-200 bg-rose-50/70 p-3 text-xs text-rose-900">
-                <div className="font-semibold">{t('systemReset.willDelete')}:</div>
-                <ul className="mt-1 list-disc space-y-0.5 pl-4">
-                  {opt.deleteKeys.map((k) => (
-                    <li key={k}>{t(`systemReset.deleteItems.${k}`)}</li>
-                  ))}
-                </ul>
-              </div>
-
-              <div className="rounded-lg border border-emerald-200 bg-emerald-50/70 p-3 text-xs text-emerald-900">
-                <div className="font-semibold">{t('systemReset.preserved')}:</div>
-                <p className="mt-0.5">{t(`systemReset.preserveItems.${opt.preserveKey}`)}</p>
-              </div>
-
-              <div className="pt-2">
-                <Button
-                  variant={opt.id === 'option_c' ? 'danger' : 'secondary'}
-                  className="w-full"
-                  onClick={() => {
-                    setFlash(null)
-                    setErrMsg(null)
-                    setResetModal(opt.id)
-                  }}
-                >
-                  <Trash2 className="size-4" />
-                  {t(`systemReset.options.${opt.id}.button`)}
-                </Button>
-              </div>
-            </div>
-          </Card>
-        ))}
-      </div>
-
-      {/* Backup & Restore */}
       <Card
         title={
           <div className="flex flex-wrap items-center justify-between gap-2">
@@ -192,7 +240,7 @@ export function SystemResetSection() {
           </div>
         }
       >
-        <p className="mb-3 text-xs text-[#6b7280]">{t('systemReset.backupsHint')}</p>
+        <p className="mb-4 text-xs text-[#6b7280]">{t('systemReset.backupsHint')}</p>
 
         {backups.isPending && (
           <div className="flex justify-center py-6">
@@ -209,16 +257,16 @@ export function SystemResetSection() {
             <table className="min-w-full divide-y divide-[#e6e2d8] text-sm">
               <thead className="bg-[#efede6] text-left text-xs font-semibold uppercase text-[#4b5563]">
                 <tr>
-                  <th className="px-3 py-2">{t('systemReset.backupLabel')}</th>
-                  <th className="px-3 py-2">{t('systemReset.createdAt')}</th>
-                  <th className="px-3 py-2">{t('systemReset.checksum')}</th>
-                  <th className="px-3 py-2 text-right">{t('cashbook.cols.actions')}</th>
+                  <th className="px-3 py-2.5">{t('systemReset.backupLabel')}</th>
+                  <th className="px-3 py-2.5">{t('systemReset.createdAt')}</th>
+                  <th className="px-3 py-2.5">{t('systemReset.checksum')}</th>
+                  <th className="px-3 py-2.5 text-right">{t('cashbook.cols.actions')}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#edeae2]">
                 {backups.data.map((b) => (
                   <tr key={b.id}>
-                    <td className="px-3 py-2">
+                    <td className="px-3 py-2.5">
                       <div className="font-medium text-[#1f2937]">{b.label}</div>
                       <div className="text-xs text-[#6b7280]">
                         {b.created_by ?? '—'} ·{' '}
@@ -229,13 +277,13 @@ export function SystemResetSection() {
                         })}
                       </div>
                     </td>
-                    <td className="whitespace-nowrap px-3 py-2 text-xs text-[#4b5563]">
+                    <td className="whitespace-nowrap px-3 py-2.5 text-xs text-[#4b5563]">
                       {formatDateTime(b.created_at, lang)}
                     </td>
-                    <td className="whitespace-nowrap px-3 py-2 font-mono text-xs text-[#6b7280]">
+                    <td className="whitespace-nowrap px-3 py-2.5 font-mono text-xs text-[#6b7280]">
                       {b.checksum.slice(0, 12)}…
                     </td>
-                    <td className="whitespace-nowrap px-3 py-2 text-right">
+                    <td className="whitespace-nowrap px-3 py-2.5 text-right">
                       <div className="inline-flex items-center gap-1.5">
                         <Button
                           variant="secondary"
@@ -268,7 +316,6 @@ export function SystemResetSection() {
         )}
       </Card>
 
-      {/* Immutable Audit Log */}
       <Card
         title={
           <span className="inline-flex items-center gap-2">
@@ -290,16 +337,16 @@ export function SystemResetSection() {
             <table className="min-w-full divide-y divide-[#e6e2d8] text-sm">
               <thead className="bg-[#efede6] text-left text-xs font-semibold uppercase text-[#4b5563]">
                 <tr>
-                  <th className="px-3 py-2">{t('systemReset.action')}</th>
-                  <th className="px-3 py-2">{t('systemReset.performedBy')}</th>
-                  <th className="px-3 py-2">{t('systemReset.createdAt')}</th>
-                  <th className="px-3 py-2">{t('systemReset.summary')}</th>
+                  <th className="px-3 py-2.5">{t('systemReset.action')}</th>
+                  <th className="px-3 py-2.5">{t('systemReset.performedBy')}</th>
+                  <th className="px-3 py-2.5">{t('systemReset.createdAt')}</th>
+                  <th className="px-3 py-2.5">{t('systemReset.summary')}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#edeae2]">
                 {auditLogs.data.map((l) => (
                   <tr key={l.id}>
-                    <td className="whitespace-nowrap px-3 py-2">
+                    <td className="whitespace-nowrap px-3 py-2.5">
                       <Badge
                         tone={
                           l.action === 'option_c'
@@ -312,13 +359,13 @@ export function SystemResetSection() {
                         {t(`systemReset.auditActions.${l.action}`)}
                       </Badge>
                     </td>
-                    <td className="whitespace-nowrap px-3 py-2 text-xs text-[#374151]">
+                    <td className="whitespace-nowrap px-3 py-2.5 text-xs text-[#374151]">
                       {l.performed_by ?? '—'}
                     </td>
-                    <td className="whitespace-nowrap px-3 py-2 text-xs text-[#6b7280]">
+                    <td className="whitespace-nowrap px-3 py-2.5 text-xs text-[#6b7280]">
                       {formatDateTime(l.performed_at, lang)}
                     </td>
-                    <td className="px-3 py-2 font-mono text-xs text-[#4b5563]">
+                    <td className="px-3 py-2.5 font-mono text-xs text-[#4b5563]">
                       {Object.entries(l.summary ?? {})
                         .filter(([, v]) => Number(v) > 0)
                         .map(([k, v]) => `${k}: ${v}`)
@@ -332,18 +379,6 @@ export function SystemResetSection() {
         )}
       </Card>
 
-      {/* Reset Confirmation Modal */}
-      <ResetConfirmModal
-        option={resetModal}
-        adminEmail={user?.email ?? ''}
-        onClose={() => setResetModal(null)}
-        onCompleted={(opt) => {
-          setResetModal(null)
-          setFlash(t('systemReset.resetDone', { option: t(`systemReset.options.${opt}.title`) }))
-        }}
-      />
-
-      {/* Restore Confirmation Modal */}
       <RestoreConfirmModal
         backup={restoreTarget}
         adminEmail={user?.email ?? ''}

@@ -1,8 +1,13 @@
 import { useState } from 'react'
-import { Link } from 'react-router-dom'
+import { NavLink, Outlet } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
-import { BookOpen, Plus } from 'lucide-react'
-import { SystemResetSection } from '@/features/admin/SystemResetSection'
+import { Archive, BookOpen, Building2, Coins, Plus, RotateCcw } from 'lucide-react'
+import {
+  BackupRestoreSection,
+  SystemResetCardsSection,
+} from '@/features/admin/SystemResetSection'
+import CodesPage from '@/pages/CodesPage'
+import { cn } from '@/lib/cn'
 import { Button } from '@/components/ui/Button'
 import { Card } from '@/components/ui/Card'
 import { Input } from '@/components/ui/Input'
@@ -20,17 +25,66 @@ import type { Currency } from '@/lib/currency'
 import { formatDate, formatDateTime, todayPhnomPenh } from '@/lib/dates'
 import { emptyToNull, errorKey } from '@/lib/errors'
 
+const SETTINGS_NAV = [
+  { to: '/settings/general', labelKey: 'settings.nav.general', icon: Building2 },
+  { to: '/settings/currency', labelKey: 'settings.nav.currency', icon: Coins },
+  { to: '/settings/codes', labelKey: 'settings.nav.codes', icon: BookOpen },
+  { to: '/settings/backups', labelKey: 'settings.nav.backups', icon: Archive },
+  { to: '/settings/system-reset', labelKey: 'settings.nav.systemReset', icon: RotateCcw, danger: true },
+]
+
 export default function SettingsPage() {
+  const { t } = useTranslation()
+
+  return (
+    <div className="mx-auto max-w-6xl space-y-6">
+      <div>
+        <h1 className="text-2xl font-bold text-[#1f2937]">{t('settings.title')}</h1>
+        <p className="text-sm text-[#6b7280]">{t('settings.subtitle')}</p>
+      </div>
+
+      <div className="flex flex-col gap-6 lg:flex-row lg:items-start">
+        <nav
+          aria-label={t('settings.title')}
+          className="flex shrink-0 gap-1.5 overflow-x-auto rounded-xl border border-[#e6e2d8] bg-[#fcfbf8] p-1.5 lg:w-60 lg:flex-col lg:p-2"
+        >
+          {SETTINGS_NAV.map(({ to, labelKey, icon: Icon, danger }) => (
+            <NavLink
+              key={to}
+              to={to}
+              className={({ isActive }) =>
+                cn(
+                  'flex shrink-0 items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-medium transition-colors',
+                  isActive
+                    ? danger
+                      ? 'bg-rose-700 text-white shadow-sm'
+                      : 'bg-[#0f766e] text-white shadow-sm'
+                    : danger
+                      ? 'text-rose-800 hover:bg-rose-50'
+                      : 'text-[#374151] hover:bg-[#f0eee6]',
+                )
+              }
+            >
+              <Icon className="size-4 shrink-0" />
+              <span className="whitespace-nowrap">{t(labelKey)}</span>
+            </NavLink>
+          ))}
+        </nav>
+
+        <div className="min-w-0 flex-1">
+          <Outlet />
+        </div>
+      </div>
+    </div>
+  )
+}
+
+function GeneralSettingsPage() {
   const { t } = useTranslation()
   const settings = useFullCompanySettings()
 
   return (
-    <div className="mx-auto max-w-5xl space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold">{t('settings.title')}</h1>
-        <p className="text-sm text-slate-600">{t('settings.subtitle')}</p>
-      </div>
-
+    <div className="space-y-6">
       {settings.isPending && (
         <div className="flex justify-center py-8">
           <Spinner />
@@ -49,25 +103,31 @@ export default function SettingsPage() {
       )}
 
       {settings.data && <CompanySettingsForm key={settings.data.company_name} initial={settings.data} />}
-
-      <ExchangeRateSection />
-
-      <Card title={t('codes.title')}>
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <p className="text-sm text-[#6b7280]">{t('settings.codesHint')}</p>
-          <Link to="/codes">
-            <Button variant="secondary" size="sm">
-              <BookOpen className="size-4" />
-              {t('settings.manageCodes')}
-            </Button>
-          </Link>
-        </div>
-      </Card>
-
-      <SystemResetSection />
     </div>
   )
 }
+
+function CurrencySettingsPage() {
+  return <ExchangeRateSection />
+}
+
+function CodesSettingsPage() {
+  return <CodesPage />
+}
+
+function BackupsSettingsPage() {
+  return <BackupRestoreSection />
+}
+
+function SystemResetSettingsPage() {
+  return <SystemResetCardsSection />
+}
+
+SettingsPage.General = GeneralSettingsPage
+SettingsPage.Currency = CurrencySettingsPage
+SettingsPage.Codes = CodesSettingsPage
+SettingsPage.Backups = BackupsSettingsPage
+SettingsPage.SystemReset = SystemResetSettingsPage
 
 function CompanySettingsForm({ initial }: { initial: FullCompanySettings }) {
   const { t } = useTranslation()

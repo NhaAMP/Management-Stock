@@ -1,4 +1,4 @@
-import { BrowserRouter, Route, Routes } from 'react-router-dom'
+import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
 import { AuthProvider } from '@/features/auth/AuthProvider'
 import { ProtectedRoute } from '@/features/auth/ProtectedRoute'
 import { RequireRole } from '@/features/auth/RequireRole'
@@ -61,7 +61,14 @@ export default function App() {
 
               <Route element={<RequireRole roles={['admin']} />}>
                 <Route path="users" element={<UsersPage />} />
-                <Route path="settings" element={<SettingsPage />} />
+                <Route path="settings" element={<SettingsPage />}>
+                  <Route index element={<Navigate to="general" replace />} />
+                  <Route path="general" element={<SettingsPage.General />} />
+                  <Route path="currency" element={<SettingsPage.Currency />} />
+                  <Route path="codes" element={<SettingsPage.Codes />} />
+                  <Route path="backups" element={<SettingsPage.Backups />} />
+                  <Route path="system-reset" element={<SettingsPage.SystemReset />} />
+                </Route>
               </Route>
 
               <Route path="*" element={<NotFoundPage />} />

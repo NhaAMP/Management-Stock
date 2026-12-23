@@ -679,7 +679,14 @@
     "recordedAt": "Recorded",
     "current": "Current",
     "codesHint": "Add, edit, or deactivate income and expense codes and map categories.",
-    "manageCodes": "Manage codes"
+    "manageCodes": "Manage codes",
+    "nav": {
+      "general": "General Settings",
+      "currency": "Currency & Exchange Rate",
+      "codes": "Income & Expense Codes",
+      "backups": "Backup & Restore",
+      "systemReset": "System Reset"
+    }
   },
   "reports": {
     "title": "Reports",

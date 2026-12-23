@@ -6,7 +6,9 @@
 
 @layer base {
   html,
-  body {
+  body,
+  #root {
+    height: 100%;
     background-color: #f5f4ef;
     color: #1f2937;
     -webkit-font-smoothing: antialiased;
@@ -15,7 +17,10 @@
 
 @media print {
   html,
-  body {
+  body,
+  #root {
+    height: auto !important;
+    overflow: visible !important;
     background-color: #ffffff !important;
     color: #000000 !important;
   }

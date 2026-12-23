@@ -19,7 +19,7 @@ export function Card({ title, className, children, ...props }: CardProps) {
           {title}
         </div>
       )}
-      <div className="p-4">{children}</div>
+      <div className="flex flex-1 flex-col p-4">{children}</div>
     </div>
   )
 }
