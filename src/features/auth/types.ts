@@ -6,4 +6,5 @@ export interface Profile {
   email: string | null
   role: AppRole
   is_active: boolean
+  session_revoked_at?: string | null
 }

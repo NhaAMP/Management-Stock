@@ -5,6 +5,18 @@ import { supabase } from '@/lib/supabase'
 import { AuthContext, type AuthState } from './auth-context'
 import type { Profile } from './types'
 
+function getJwtIssuedAt(accessToken: string): number | null {
+  try {
+    const part = accessToken.split('.')[1]
+    if (!part) return null
+    const base64 = part.replace(/-/g, '+').replace(/_/g, '/')
+    const payload = JSON.parse(atob(base64)) as { iat?: number }
+    return typeof payload.iat === 'number' ? payload.iat : null
+  } catch {
+    return null
+  }
+}
+
 export function AuthProvider({ children }: { children: ReactNode }) {
   const queryClient = useQueryClient()
   const [session, setSession] = useState<Session | null>(null)
@@ -37,7 +49,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     queryFn: async (): Promise<Profile | null> => {
       const { data, error } = await supabase
         .from('profiles')
-        .select('id, full_name, email, role, is_active')
+        .select('id, full_name, email, role, is_active, session_revoked_at')
         .eq('id', userId!)
         .maybeSingle()
       if (error) throw error
@@ -63,6 +75,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [refetchProfile])
 
   const profile = profileQuery.data ?? null
+
+  useEffect(() => {
+    if (!session?.access_token || !profile?.session_revoked_at) return
+    const iatSec = getJwtIssuedAt(session.access_token)
+    const revokedSec = Math.floor(Date.parse(profile.session_revoked_at) / 1000)
+    if (iatSec !== null && !Number.isNaN(revokedSec) && iatSec < revokedSec - 2) {
+      void supabase.auth.signOut().then(() => queryClient.clear())
+    }
+  }, [session?.access_token, profile?.session_revoked_at, queryClient])
+
   const profileError = profileQuery.isError
     ? profileQuery.error.message
     : userId && profileQuery.isSuccess && !profileQuery.data

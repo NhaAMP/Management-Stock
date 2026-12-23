@@ -81,5 +81,15 @@ Deno.serve(async (req) => {
     return jsonResponse({ error: updateErr.message }, 400)
   }
 
-  return jsonResponse({ ok: true }, 200)
+  // 4. Force-logout that user from all devices (keep Admin's own session untouched)
+  if (userId !== callerData.user.id) {
+    const { error: revokeErr } = await adminClient.rpc('revoke_user_sessions', {
+      p_user_id: userId,
+    })
+    if (revokeErr) {
+      return jsonResponse({ error: revokeErr.message }, 500)
+    }
+  }
+
+  return jsonResponse({ ok: true, sessions_revoked: userId !== callerData.user.id }, 200)
 })
