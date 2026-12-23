@@ -309,7 +309,7 @@ begin
       insert into public.payments
         (sale_id, method, amount, currency, exchange_rate, amount_applied, created_by)
       values
-        (v_sale_id, pm.method::public.payment_method, pm.amount, v_cur, v_rate, v_applied, auth.uid());
+        (v_sale_id, pm.method, pm.amount, v_cur, v_rate, v_applied, auth.uid());
       v_remaining := v_remaining - v_applied;
       v_used := v_used + v_applied;
     end if;
