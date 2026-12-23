@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { BookOpen, Plus } from 'lucide-react'
+import { SystemResetSection } from '@/features/admin/SystemResetSection'
 import { Button } from '@/components/ui/Button'
 import { Card } from '@/components/ui/Card'
 import { Input } from '@/components/ui/Input'
@@ -62,6 +63,8 @@ export default function SettingsPage() {
           </Link>
         </div>
       </Card>
+
+      <SystemResetSection />
     </div>
   )
 }

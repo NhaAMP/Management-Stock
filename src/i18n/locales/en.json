@@ -728,5 +728,84 @@
       "out": "Out of stock",
       "serial": "Serial-tracked"
     }
+  },
+  "systemReset": {
+    "breadcrumb": "Settings → Data Management → System Reset",
+    "title": "System Reset Center",
+    "subtitle": "Safely clear test data or reset the system for a fresh start. Every reset automatically creates a verified backup first.",
+    "willDelete": "Will be deleted",
+    "preserved": "Preserved",
+    "deleteItems": {
+      "sales": "All sales records, returns, and sales history",
+      "purchases": "All purchase records and purchase history",
+      "payments": "All payment and transaction records",
+      "movements": "All stock movement and adjustment history",
+      "cashbookShifts": "Income & expense entries, shifts, and document counters",
+      "zeroStock": "All product stock quantities and costs reset to 0",
+      "products": "All products, serial numbers, and product costs",
+      "categoriesBrands": "All categories and brands",
+      "customersSuppliers": "All customers and suppliers"
+    },
+    "preserveItems": {
+      "option_a": "Products, stock quantities, categories, brands, customers, suppliers, users, settings, backups & audit logs.",
+      "option_b": "Products, categories, brands, customers, suppliers, users, settings, backups & audit logs.",
+      "option_c": "Admin & user accounts, security configuration, company settings, exchange rates, codes, backups & audit logs."
+    },
+    "options": {
+      "option_a": {
+        "title": "Option A: Reset Transactions",
+        "badge": "Transactions",
+        "desc": "Clear sales, purchases, payments, and stock movement history while keeping your product catalog and current stock levels.",
+        "button": "Reset Transactions"
+      },
+      "option_b": {
+        "title": "Option B: Reset Inventory & Transactions",
+        "badge": "Inventory",
+        "desc": "Clear all transactions and movement history, and reset every product's stock quantity to zero.",
+        "button": "Reset Inventory & Transactions"
+      },
+      "option_c": {
+        "title": "Option C: Full System Reset",
+        "badge": "Full Reset",
+        "desc": "Wipe all operational data, products, categories, brands, customers, and suppliers to start fresh.",
+        "button": "Full System Reset"
+      }
+    },
+    "backupsTitle": "Backups & Restore",
+    "backupsHint": "Automatic full snapshots are saved separately before every reset and verified with SHA-256 checksums before restore.",
+    "createBackup": "Create backup now",
+    "backupCreated": "System backup created and verified.",
+    "noBackups": "No backups created yet.",
+    "backupLabel": "Backup",
+    "createdAt": "Date & Time",
+    "checksum": "Checksum",
+    "backupCounts": "{{products}} products · {{sales}} sales · {{purchases}} purchases",
+    "download": "Download",
+    "restore": "Restore",
+    "restoreTitle": "Restore System Backup",
+    "restoreWarning": "Restoring replaces current operational data with this snapshot after verifying its SHA-256 checksum.",
+    "restoreDone": "System backup restored successfully.",
+    "auditTitle": "Immutable Reset Audit Log",
+    "noAudit": "No reset or backup actions recorded yet.",
+    "action": "Action",
+    "performedBy": "Performed by",
+    "summary": "Summary",
+    "auditActions": {
+      "backup": "Backup",
+      "option_a": "Option A: Reset Transactions",
+      "option_b": "Option B: Reset Inventory & Transactions",
+      "option_c": "Option C: Full System Reset",
+      "restore": "Restore"
+    },
+    "finalWarningTitle": "Final Warning — Action Cannot Be Undone Directly",
+    "finalWarningBody": "An automatic backup will be saved first, then the selected data will be permanently deleted in a single atomic transaction. Your Admin session remains active.",
+    "adminPassword": "Confirm Admin password",
+    "typeResetLabel": "Type RESET to confirm",
+    "typeResetError": "Please type RESET in all caps to confirm.",
+    "typeRestoreLabel": "Type RESTORE to confirm",
+    "typeRestoreError": "Please type RESTORE in all caps to confirm.",
+    "wrongPassword": "Incorrect Admin password.",
+    "confirmResetBtn": "Execute Reset",
+    "resetDone": "{{option}} completed. An automatic backup was saved before resetting."
   }
 }
