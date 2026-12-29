@@ -105,7 +105,10 @@ export interface SaleDetail {
   }[]
 }
 
-export async function searchPosItems(raw: string): Promise<PosItem[]> {
+export async function searchPosItems(
+  raw: string,
+  itemType: '' | 'product' | 'service' = '',
+): Promise<PosItem[]> {
   const term = cleanSearch(raw)
   let q = db
     .from('products')
@@ -116,6 +119,9 @@ export async function searchPosItems(raw: string): Promise<PosItem[]> {
     .order('name')
     .limit(24)
 
+  if (itemType) {
+    q = q.eq('item_type', itemType)
+  }
   if (term) {
     q = q.or(`name.ilike.%${term}%,name_km.ilike.%${term}%,sku.ilike.%${term}%,barcode.ilike.%${term}%`)
   }

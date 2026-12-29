@@ -28,6 +28,7 @@ import { emptyToNull, errorKey } from '@/lib/errors'
 import { localName } from '@/lib/localized'
 import { minorToAmount, parseMinor } from '@/lib/money'
 import { useDebounce } from '@/lib/useDebounce'
+import { cn } from '@/lib/cn'
 
 interface CartLine {
   item: PosItem
@@ -123,11 +124,12 @@ export default function PosPage() {
   const rate = rateQuery.data ?? 4100
 
   const [itemSearch, setItemSearch] = useState('')
+  const [itemTypeFilter, setItemTypeFilter] = useState<'' | 'product' | 'service'>('')
   const debouncedItem = useDebounce(itemSearch, 200)
   const incomeCodesQuery = useIncomeCodes()
   const itemsQuery = useQuery({
-    queryKey: ['pos', 'items', debouncedItem],
-    queryFn: () => searchPosItems(debouncedItem),
+    queryKey: ['pos', 'items', debouncedItem, itemTypeFilter],
+    queryFn: () => searchPosItems(debouncedItem, itemTypeFilter),
   })
 
   const [custSearch, setCustSearch] = useState('')
@@ -463,15 +465,45 @@ export default function PosPage() {
           {/* Left: Product & Service Catalog */}
           <div className="space-y-3 lg:col-span-7">
             <Card>
-              <div className="relative">
-                <Search className="pointer-events-none absolute left-3 top-2.5 size-4 text-slate-400" />
-                <input
-                  type="text"
-                  value={itemSearch}
-                  onChange={(e) => setItemSearch(e.target.value)}
-                  placeholder={t('pos.searchPlaceholder')}
-                  className="h-10 w-full rounded-lg border border-[#d6d1c4] bg-[#fcfbf8] pl-9 pr-3 text-sm focus:border-[#0f766e] focus:outline-none"
-                />
+              <div className="flex flex-wrap items-center gap-2">
+                <div className="relative min-w-[200px] flex-1">
+                  <Search className="pointer-events-none absolute left-3 top-2.5 size-4 text-slate-400" />
+                  <input
+                    type="text"
+                    value={itemSearch}
+                    onChange={(e) => setItemSearch(e.target.value)}
+                    placeholder={t('pos.searchPlaceholder')}
+                    className="h-10 w-full rounded-lg border border-[#d6d1c4] bg-[#fcfbf8] pl-9 pr-3 text-sm focus:border-[#0f766e] focus:outline-none"
+                  />
+                </div>
+                <div
+                  role="tablist"
+                  className="inline-flex h-10 shrink-0 items-center rounded-lg border border-[#d6d1c4] bg-[#f5f4ef] p-0.5"
+                >
+                  {(
+                    [
+                      { id: '', label: t('common.all') },
+                      { id: 'product', label: t('pos.filterProducts') },
+                      { id: 'service', label: t('pos.filterServices') },
+                    ] as const
+                  ).map((tab) => (
+                    <button
+                      key={tab.id || 'all'}
+                      type="button"
+                      role="tab"
+                      aria-selected={itemTypeFilter === tab.id}
+                      onClick={() => setItemTypeFilter(tab.id)}
+                      className={cn(
+                        'rounded-md px-2.5 py-1.5 text-xs font-medium transition-colors',
+                        itemTypeFilter === tab.id
+                          ? 'bg-[#0f766e] text-white'
+                          : 'text-[#374151] hover:bg-[#ebe8df]',
+                      )}
+                    >
+                      {tab.label}
+                    </button>
+                  ))}
+                </div>
               </div>
 
               {itemsQuery.isPending && (
@@ -693,20 +725,31 @@ export default function PosPage() {
                             </button>
                           </div>
 
-                          {isManagerUp && !isCctvPackage && (
-                            <input
-                              type="number"
-                              step={currency === 'KHR' ? '100' : '0.01'}
-                              min={0}
-                              value={l.unitPrice}
-                              onChange={(e) =>
-                                updateLine(l.item.id, {
-                                  unitPrice: Math.max(0, Number(e.target.value) || 0),
-                                })
-                              }
-                              className="w-28 rounded-md border border-[#d6d1c4] bg-[#fcfbf8] px-2 py-1 text-sm focus:border-[#0f766e] focus:outline-none"
-                              title={t('pos.unitPrice')}
-                            />
+                          {(isManagerUp || l.item.item_type === 'service') && !isCctvPackage && (
+                            <div className="flex items-center gap-1.5">
+                              {l.item.item_type === 'service' && (
+                                <span className="text-xs font-medium text-[#0f766e]">
+                                  {t('pos.serviceFee')}
+                                </span>
+                              )}
+                              <input
+                                type="number"
+                                step={currency === 'KHR' ? '100' : '0.01'}
+                                min={0}
+                                value={l.unitPrice}
+                                onChange={(e) =>
+                                  updateLine(l.item.id, {
+                                    unitPrice: Math.max(0, Number(e.target.value) || 0),
+                                  })
+                                }
+                                className="w-28 rounded-md border border-[#d6d1c4] bg-[#fcfbf8] px-2 py-1 text-sm focus:border-[#0f766e] focus:outline-none"
+                                title={
+                                  l.item.item_type === 'service'
+                                    ? t('pos.serviceFee')
+                                    : t('pos.unitPrice')
+                                }
+                              />
+                            </div>
                           )}
                           {l.item.track_serial && (
                             <Button
