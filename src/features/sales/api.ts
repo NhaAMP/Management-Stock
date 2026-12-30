@@ -117,7 +117,7 @@ export async function searchPosItems(
     )
     .eq('is_active', true)
     .order('name')
-    .limit(24)
+    .limit(60)
 
   if (itemType) {
     q = q.eq('item_type', itemType)

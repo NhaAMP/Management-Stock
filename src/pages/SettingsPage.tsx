@@ -46,7 +46,7 @@ export default function SettingsPage() {
       <div className="flex flex-col gap-6 lg:flex-row lg:items-start">
         <nav
           aria-label={t('settings.title')}
-          className="flex shrink-0 gap-1.5 overflow-x-auto rounded-xl border border-[#e6e2d8] bg-[#fcfbf8] p-1.5 lg:w-60 lg:flex-col lg:p-2"
+          className="flex flex-wrap shrink-0 gap-1.5 rounded-xl border border-[#e6e2d8] bg-[#fcfbf8] p-1.5 lg:w-60 lg:flex-col lg:p-2"
         >
           {SETTINGS_NAV.map(({ to, labelKey, icon: Icon, danger }) => (
             <NavLink
