@@ -1,4 +1,4 @@
-import { keepPreviousData, useQuery } from '@tanstack/react-query'
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { db } from '@/lib/db'
 import { one } from '@/lib/postgrest'
 import { cleanSearch } from '@/lib/search'
@@ -81,6 +81,22 @@ export function useProducts(filters: ProductFilters) {
       })) as ProductRow[]
 
       return { rows, total: count ?? 0 }
+    },
+  })
+}
+
+export function useDeleteUnusedProduct() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: async (productId: string) => {
+      const { error } = await db.rpc('delete_unused_product', { p_product_id: productId })
+      if (error) throw error
+    },
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ['products'] })
+      void queryClient.invalidateQueries({ queryKey: ['inventory'] })
+      void queryClient.invalidateQueries({ queryKey: ['pos'] })
+      void queryClient.invalidateQueries({ queryKey: ['dashboard'] })
     },
   })
 }

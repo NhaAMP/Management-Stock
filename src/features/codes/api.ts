@@ -188,3 +188,17 @@ export function useSaveExpenseCode() {
     },
   })
 }
+
+export function useDeleteUnusedIncomeCode() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: async (code: string) => {
+      const { error } = await db.rpc('delete_unused_income_code', { p_code: code })
+      if (error) throw error
+    },
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ['income-codes'] })
+      void queryClient.invalidateQueries({ queryKey: ['categories'] })
+    },
+  })
+}

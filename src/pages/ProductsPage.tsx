@@ -1,11 +1,12 @@
 import { useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
-import { Pencil, Plus, Search, Upload } from 'lucide-react'
+import { Pencil, Plus, Search, Trash2, Upload } from 'lucide-react'
 import { Badge } from '@/components/ui/Badge'
 import { Button } from '@/components/ui/Button'
 import { Card } from '@/components/ui/Card'
 import { Input } from '@/components/ui/Input'
+import { Modal } from '@/components/ui/Modal'
 import { Pagination } from '@/components/ui/Pagination'
 import { Select } from '@/components/ui/Select'
 import { Spinner } from '@/components/ui/Spinner'
@@ -13,10 +14,17 @@ import { can } from '@/config/permissions'
 import { useAuth } from '@/features/auth/useAuth'
 import { useBrands, useCategories } from '@/features/catalog/api'
 import { useCurrentRate } from '@/features/currency/useCurrentRate'
-import { PAGE_SIZE, useProducts, type ProductRow, type ProductStatus } from '@/features/products/api'
+import {
+  PAGE_SIZE,
+  useDeleteUnusedProduct,
+  useProducts,
+  type ProductRow,
+  type ProductStatus,
+} from '@/features/products/api'
 import { ProductFormModal } from '@/features/products/ProductFormModal'
 import { ProductImportModal } from '@/features/products/ProductImportModal'
 import { convertMoney, formatMoney } from '@/lib/currency'
+import { errorKey } from '@/lib/errors'
 import { localName } from '@/lib/localized'
 import { useDebounce } from '@/lib/useDebounce'
 
@@ -26,6 +34,7 @@ export default function ProductsPage() {
   const { profile } = useAuth()
   const queryClient = useQueryClient()
   const canEdit = can(profile?.role, 'manageProducts')
+  const isAdmin = profile?.role === 'admin'
   const showCost = can(profile?.role, 'viewPurchasesAndCosts')
 
   const [searchInput, setSearchInput] = useState('')
@@ -38,11 +47,15 @@ export default function ProductsPage() {
   const [modalOpen, setModalOpen] = useState(false)
   const [importOpen, setImportOpen] = useState(false)
   const [editing, setEditing] = useState<ProductRow | null>(null)
+  const [deleteTarget, setDeleteTarget] = useState<ProductRow | null>(null)
+  const [deleteError, setDeleteError] = useState<string | null>(null)
+  const [flash, setFlash] = useState<string | null>(null)
 
   const categories = useCategories()
   const brands = useBrands()
   const rate = useCurrentRate()
   const products = useProducts({ search, categoryId, brandId, status, page })
+  const deleteProduct = useDeleteUnusedProduct()
 
   const rows = products.data?.rows ?? []
   const total = products.data?.total ?? 0
@@ -152,6 +165,12 @@ export default function ProductsPage() {
         </div>
       </Card>
 
+      {flash && (
+        <p role="status" className="rounded-lg bg-emerald-50 p-3 text-sm text-emerald-800">
+          {flash}
+        </p>
+      )}
+
       {products.isPending && (
         <div className="flex justify-center py-10">
           <Spinner />
@@ -231,14 +250,31 @@ export default function ProductsPage() {
                     </td>
                     {canEdit && (
                       <td className="px-4 py-3 text-right">
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          onClick={() => openEdit(p)}
-                          aria-label={t('common.edit')}
-                        >
-                          <Pencil className="size-4" />
-                        </Button>
+                        <div className="inline-flex items-center gap-1">
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => openEdit(p)}
+                            aria-label={t('common.edit')}
+                          >
+                            <Pencil className="size-4" />
+                          </Button>
+                          {isAdmin && (
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              onClick={() => {
+                                setDeleteError(null)
+                                setFlash(null)
+                                setDeleteTarget(p)
+                              }}
+                              aria-label={t('products.deleteUnused')}
+                              title={t('products.deleteUnused')}
+                            >
+                              <Trash2 className="size-4 text-rose-700" />
+                            </Button>
+                          )}
+                        </div>
                       </td>
                     )}
                   </tr>
@@ -256,14 +292,31 @@ export default function ProductsPage() {
                     <div className="font-mono text-xs text-slate-500">{p.sku}</div>
                   </div>
                   {canEdit && (
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      onClick={() => openEdit(p)}
-                      aria-label={t('common.edit')}
-                    >
-                      <Pencil className="size-4" />
-                    </Button>
+                    <div className="flex shrink-0 items-center gap-1">
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => openEdit(p)}
+                        aria-label={t('common.edit')}
+                      >
+                        <Pencil className="size-4" />
+                      </Button>
+                      {isAdmin && (
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => {
+                            setDeleteError(null)
+                            setFlash(null)
+                            setDeleteTarget(p)
+                          }}
+                          aria-label={t('products.deleteUnused')}
+                          title={t('products.deleteUnused')}
+                        >
+                          <Trash2 className="size-4 text-rose-700" />
+                        </Button>
+                      )}
+                    </div>
                   )}
                 </div>
                 <div className="mt-3 flex flex-wrap items-center gap-2">
@@ -330,6 +383,50 @@ export default function ProductsPage() {
           void queryClient.invalidateQueries({ queryKey: ['products'] })
         }}
       />
+
+      <Modal
+        open={!!deleteTarget}
+        onClose={() => setDeleteTarget(null)}
+        title={t('products.deleteConfirmTitle')}
+      >
+        {deleteTarget && (
+          <div className="space-y-4">
+            <div className="rounded-lg bg-[#efede6] p-3 text-sm">
+              <div className="font-medium text-[#1f2937]">
+                {localName(deleteTarget.name, deleteTarget.name_km, lang)}
+              </div>
+              <div className="font-mono text-xs text-[#6b7280]">{deleteTarget.sku}</div>
+            </div>
+            <p className="text-sm text-[#4b5563]">{t('products.deleteConfirmBody')}</p>
+            {deleteError && (
+              <p role="alert" className="rounded-lg bg-rose-50 p-3 text-sm text-rose-800">
+                {t(deleteError)}
+              </p>
+            )}
+            <div className="flex justify-end gap-2">
+              <Button variant="secondary" onClick={() => setDeleteTarget(null)}>
+                {t('common.cancel')}
+              </Button>
+              <Button
+                variant="danger"
+                loading={deleteProduct.isPending}
+                onClick={() => {
+                  setDeleteError(null)
+                  deleteProduct.mutate(deleteTarget.id, {
+                    onSuccess: () => {
+                      setDeleteTarget(null)
+                      setFlash(t('products.deleted'))
+                    },
+                    onError: (err) => setDeleteError(errorKey(err)),
+                  })
+                }}
+              >
+                {t('products.deleteUnused')}
+              </Button>
+            </div>
+          </div>
+        )}
+      </Modal>
     </div>
   )
 }

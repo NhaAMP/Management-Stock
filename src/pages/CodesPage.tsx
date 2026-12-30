@@ -1,15 +1,18 @@
 import { useState } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
-import { Pencil, Plus } from 'lucide-react'
+import { Pencil, Plus, Trash2 } from 'lucide-react'
 import { Badge } from '@/components/ui/Badge'
 import { Button } from '@/components/ui/Button'
 import { Card } from '@/components/ui/Card'
+import { Modal } from '@/components/ui/Modal'
 import { Select } from '@/components/ui/Select'
 import { Spinner } from '@/components/ui/Spinner'
+import { useAuth } from '@/features/auth/useAuth'
 import { ExpenseCodeModal, IncomeCodeModal } from '@/features/codes/CodeModals'
 import {
   useCategoryMap,
+  useDeleteUnusedIncomeCode,
   useExpenseCodes,
   useIncomeCodes,
   type ExpenseCode,
@@ -87,12 +90,23 @@ function LoadState({
 function IncomeTab() {
   const { t, i18n } = useTranslation()
   const lang = i18n.language === 'km' ? 'km' : 'en'
+  const { profile } = useAuth()
+  const isAdmin = profile?.role === 'admin'
   const codes = useIncomeCodes()
+  const deleteCode = useDeleteUnusedIncomeCode()
   const [modalOpen, setModalOpen] = useState(false)
   const [editing, setEditing] = useState<IncomeCode | null>(null)
+  const [deleteTarget, setDeleteTarget] = useState<IncomeCode | null>(null)
+  const [deleteError, setDeleteError] = useState<string | null>(null)
+  const [flash, setFlash] = useState<string | null>(null)
 
   return (
     <div className="space-y-4">
+      {flash && (
+        <p role="status" className="rounded-lg bg-emerald-50 p-3 text-sm text-emerald-800">
+          {flash}
+        </p>
+      )}
       <Card
         title={
           <div className="flex items-center justify-between gap-2">
@@ -148,6 +162,21 @@ function IncomeTab() {
                   >
                     <Pencil className="size-4" />
                   </Button>
+                  {isAdmin && c.code !== '0008' && (
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      aria-label={t('codes.deleteUnused')}
+                      title={t('codes.deleteUnused')}
+                      onClick={() => {
+                        setDeleteError(null)
+                        setFlash(null)
+                        setDeleteTarget(c)
+                      }}
+                    >
+                      <Trash2 className="size-4 text-rose-700" />
+                    </Button>
+                  )}
                 </div>
               </li>
             ))}
@@ -162,6 +191,51 @@ function IncomeTab() {
         onClose={() => setModalOpen(false)}
         editing={editing}
       />
+
+      <Modal
+        open={!!deleteTarget}
+        onClose={() => setDeleteTarget(null)}
+        title={t('codes.deleteConfirmTitle')}
+      >
+        {deleteTarget && (
+          <div className="space-y-4">
+            <div className="rounded-lg bg-[#efede6] p-3 text-sm">
+              <span className="font-mono font-semibold text-[#0f766e]">{deleteTarget.code}</span>
+              {' · '}
+              <span className="font-medium text-[#1f2937]">
+                {localName(deleteTarget.name, deleteTarget.name_km, lang)}
+              </span>
+            </div>
+            <p className="text-sm text-[#4b5563]">{t('codes.deleteConfirmBody')}</p>
+            {deleteError && (
+              <p role="alert" className="rounded-lg bg-rose-50 p-3 text-sm text-rose-800">
+                {t(deleteError)}
+              </p>
+            )}
+            <div className="flex justify-end gap-2">
+              <Button variant="secondary" onClick={() => setDeleteTarget(null)}>
+                {t('common.cancel')}
+              </Button>
+              <Button
+                variant="danger"
+                loading={deleteCode.isPending}
+                onClick={() => {
+                  setDeleteError(null)
+                  deleteCode.mutate(deleteTarget.code, {
+                    onSuccess: () => {
+                      setDeleteTarget(null)
+                      setFlash(t('codes.deleted'))
+                    },
+                    onError: (err) => setDeleteError(errorKey(err)),
+                  })
+                }}
+              >
+                {t('codes.deleteUnused')}
+              </Button>
+            </div>
+          </div>
+        )}
+      </Modal>
     </div>
   )
 }

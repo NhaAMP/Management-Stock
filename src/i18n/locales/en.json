@@ -222,7 +222,11 @@
     "typeProduct": "Product (has stock)",
     "typeService": "Service (no stock)",
     "service": "Service",
-    "serviceHint": "Services have no stock or serial numbers. Use them for installation, check-ups and repairs."
+    "serviceHint": "Services have no stock or serial numbers. Use them for installation, check-ups and repairs.",
+    "deleteUnused": "Delete (unused)",
+    "deleteConfirmTitle": "Delete unused product",
+    "deleteConfirmBody": "This permanently deletes the product only if it has never been used in any sale, purchase, or stock movement.",
+    "deleted": "Product deleted."
   },
   "errors": {
     "generic": "Something went wrong. Please try again.",
@@ -274,7 +278,16 @@
     "backupCorrupted": "Backup checksum verification failed.",
     "confirmationRequired": "Please enter the required confirmation word.",
     "notFound": "Record not found.",
-    "migrationRequired": "Database update required. Please run the latest SQL migrations in Supabase."
+    "migrationRequired": "Database update required. Please run the latest SQL migrations in Supabase.",
+    "productInUseSales": "Cannot delete: this product has sales history. Deactivate it instead.",
+    "productInUsePurchases": "Cannot delete: this product has purchase history. Deactivate it instead.",
+    "productInUseMovements": "Cannot delete: this product has stock movement history. Deactivate it instead.",
+    "productInUseSerials": "Cannot delete: this product has serial numbers. Deactivate it instead.",
+    "productInUseStockOut": "Cannot delete: this product has stock-out requests. Deactivate it instead.",
+    "coreCodeProtected": "Wholesale code 0008 is required by POS and cannot be deleted.",
+    "codeInUseSales": "Cannot delete: this income code is used in sales. Deactivate it instead.",
+    "codeInUseCashbook": "Cannot delete: this income code has cashbook entries. Deactivate it instead.",
+    "codeInUseCategories": "Cannot delete: categories are still linked to this income code. Unlink them first."
   },
   "stock": {
     "title": "Stock In / Out",
@@ -464,6 +477,10 @@
     "nameRequired": "Name is required",
     "incomeCodeFormat": "Income code must be 4 digits (e.g. 0012)",
     "expenseCodeFormat": "Expense code must be 3 digits (e.g. 145)",
+    "deleteUnused": "Delete (unused)",
+    "deleteConfirmTitle": "Delete unused income code",
+    "deleteConfirmBody": "This permanently deletes the income code only if no sales, cashbook entries, or categories use it.",
+    "deleted": "Income code deleted.",
     "kinds": {
       "expense": "Regular expense",
       "receivable": "Money to be repaid (not an expense)",

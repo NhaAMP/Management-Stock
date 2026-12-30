@@ -61,6 +61,17 @@ export function errorKey(err: unknown): string {
   if (msg.includes('NO_OPEN_SHIFT')) return 'errors.noOpenShift'
   if (msg.includes('LAST_ADMIN')) return 'errors.lastAdmin'
 
+  // Safe delete (unused only)
+  if (msg.includes('PRODUCT_IN_USE_SALES')) return 'errors.productInUseSales'
+  if (msg.includes('PRODUCT_IN_USE_PURCHASES')) return 'errors.productInUsePurchases'
+  if (msg.includes('PRODUCT_IN_USE_MOVEMENTS')) return 'errors.productInUseMovements'
+  if (msg.includes('PRODUCT_IN_USE_SERIALS')) return 'errors.productInUseSerials'
+  if (msg.includes('PRODUCT_IN_USE_STOCK_OUT')) return 'errors.productInUseStockOut'
+  if (msg.includes('CORE_CODE_PROTECTED')) return 'errors.coreCodeProtected'
+  if (msg.includes('CODE_IN_USE_SALES')) return 'errors.codeInUseSales'
+  if (msg.includes('CODE_IN_USE_CASHBOOK')) return 'errors.codeInUseCashbook'
+  if (msg.includes('CODE_IN_USE_CATEGORIES')) return 'errors.codeInUseCategories'
+
   // System Reset & Backups
   if (msg.includes('BACKUP_CORRUPTED')) return 'errors.backupCorrupted'
   if (msg.includes('CONFIRMATION_REQUIRED')) return 'errors.confirmationRequired'
