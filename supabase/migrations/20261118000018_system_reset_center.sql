@@ -293,43 +293,45 @@ begin
   perform set_config('app.system_reset', 'on', true);
 
   -- 3. Delete transaction & movement tables in dependency order (Options A, B, C)
-  delete from public.sale_return_items;
-  delete from public.sale_returns;
-  delete from public.sale_item_costs;
-  delete from public.income_entries;   get diagnostics c_income = row_count;
-  delete from public.expense_entries;  get diagnostics c_expense = row_count;
-  delete from public.payments;
-  delete from public.stock_out_requests;
-  delete from public.stock_movements;  get diagnostics c_movements = row_count;
-  delete from public.serial_numbers;
-  delete from public.sale_items;
-  delete from public.sales;            get diagnostics c_sales = row_count;
-  delete from public.purchase_items;
-  delete from public.purchases;        get diagnostics c_purchases = row_count;
-  delete from public.shifts;
-  delete from public.document_counters;
+  delete from public.sale_return_items where true;
+  delete from public.sale_returns where true;
+  delete from public.sale_item_costs where true;
+  delete from public.income_entries where true;   get diagnostics c_income = row_count;
+  delete from public.expense_entries where true;  get diagnostics c_expense = row_count;
+  delete from public.payments where true;
+  delete from public.stock_out_requests where true;
+  delete from public.stock_movements where true;  get diagnostics c_movements = row_count;
+  delete from public.serial_numbers where true;
+  delete from public.sale_items where true;
+  delete from public.sales where true;            get diagnostics c_sales = row_count;
+  delete from public.purchase_items where true;
+  delete from public.purchases where true;        get diagnostics c_purchases = row_count;
+  delete from public.shifts where true;
+  delete from public.document_counters where true;
 
   -- 4. Option B: Reset all product stock quantities & costs to zero
   if p_option = 'option_b' then
     update public.stock_levels
        set quantity_on_hand = 0,
-           updated_at = now();
+           updated_at = now()
+     where true;
     update public.product_costs
        set avg_cost_usd = 0,
            last_cost_usd = 0,
-           updated_at = now();
+           updated_at = now()
+     where true;
   end if;
 
   -- 5. Option C: Full system reset (clear catalog & parties, keep admin/users/settings)
   if p_option = 'option_c' then
-    delete from public.product_import_logs;
-    delete from public.stock_levels;
-    delete from public.product_costs;
-    delete from public.products;   get diagnostics c_products = row_count;
-    delete from public.categories; get diagnostics c_cats = row_count;
-    delete from public.brands;     get diagnostics c_brands = row_count;
-    delete from public.customers;  get diagnostics c_custs = row_count;
-    delete from public.suppliers;  get diagnostics c_supps = row_count;
+    delete from public.product_import_logs where true;
+    delete from public.stock_levels where true;
+    delete from public.product_costs where true;
+    delete from public.products where true;   get diagnostics c_products = row_count;
+    delete from public.categories where true; get diagnostics c_cats = row_count;
+    delete from public.brands where true;     get diagnostics c_brands = row_count;
+    delete from public.customers where true;  get diagnostics c_custs = row_count;
+    delete from public.suppliers where true;  get diagnostics c_supps = row_count;
   end if;
 
   v_summary := jsonb_build_object(
@@ -391,29 +393,29 @@ begin
   perform set_config('app.system_reset', 'on', true);
 
   -- Clear current operational & catalog tables in dependency order
-  delete from public.sale_return_items;
-  delete from public.sale_returns;
-  delete from public.sale_item_costs;
-  delete from public.income_entries;
-  delete from public.expense_entries;
-  delete from public.payments;
-  delete from public.stock_out_requests;
-  delete from public.stock_movements;
-  delete from public.serial_numbers;
-  delete from public.sale_items;
-  delete from public.sales;
-  delete from public.purchase_items;
-  delete from public.purchases;
-  delete from public.shifts;
-  delete from public.document_counters;
-  delete from public.product_import_logs;
-  delete from public.stock_levels;
-  delete from public.product_costs;
-  delete from public.products;
-  delete from public.categories;
-  delete from public.brands;
-  delete from public.customers;
-  delete from public.suppliers;
+  delete from public.sale_return_items where true;
+  delete from public.sale_returns where true;
+  delete from public.sale_item_costs where true;
+  delete from public.income_entries where true;
+  delete from public.expense_entries where true;
+  delete from public.payments where true;
+  delete from public.stock_out_requests where true;
+  delete from public.stock_movements where true;
+  delete from public.serial_numbers where true;
+  delete from public.sale_items where true;
+  delete from public.sales where true;
+  delete from public.purchase_items where true;
+  delete from public.purchases where true;
+  delete from public.shifts where true;
+  delete from public.document_counters where true;
+  delete from public.product_import_logs where true;
+  delete from public.stock_levels where true;
+  delete from public.product_costs where true;
+  delete from public.products where true;
+  delete from public.categories where true;
+  delete from public.brands where true;
+  delete from public.customers where true;
+  delete from public.suppliers where true;
 
   -- Restore in dependency order
   insert into public.categories
